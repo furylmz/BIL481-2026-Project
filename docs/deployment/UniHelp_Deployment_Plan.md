@@ -216,7 +216,6 @@ Only code that passed CI is deployed:
 2. The GitHub Actions workflow `.github/workflows/ci.yml` runs on every pull request and on every push to `main`: it sets up Java 21 and runs `mvn -B verify` (compile, all unit and integration tests, JaCoCo coverage report).
 3. The demo is deployed from `main` (§2.2).
 
----
 ### 2.6 Backup and Restore
 
 The Project Plan lists data loss as a risk and plans regular database backups (Project Plan §6, owner Efe). Two scripts back up and restore **all** persistent data of the deployment:
@@ -246,6 +245,8 @@ Rules:
 - Before the demo: prepare the demo data, run `./scripts/backup.sh`, and restore it if the data is changed during rehearsals.
 
 **Test of the procedure** (29-11-2026, [`logs/12-backup-restore.log`](logs/12-backup-restore.log)): with 3 users, 24 posts, 1 conversation with 4 messages and 1 image, a backup was created; all data was then deleted (`docker compose down -v`) and the stack redeployed (0 rows); after `./scripts/restore.sh` all row counts were the same as before, user A could log in, the 4 messages were decrypted correctly and the image was served (`200 image/png`).
+
+---
 
 ## 3. Configuration Plan
 
