@@ -21,6 +21,8 @@ services:
       DB_URL: jdbc:postgresql://db:5432/unihelp
       DB_USERNAME: unihelp
       DB_PASSWORD: unihelp
+      # AES-256 key for message encryption at rest (NFR-02). Set it in .env (see .env.example).
+      MESSAGE_ENCRYPTION_KEY: "${MESSAGE_ENCRYPTION_KEY:?Set MESSAGE_ENCRYPTION_KEY in .env (openssl rand -base64 32)}"
     ports:
       - "8080:8080"
     depends_on:

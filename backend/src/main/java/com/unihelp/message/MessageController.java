@@ -15,9 +15,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
- * REST endpoints of the messaging module (UC3).
+ * REST endpoints of the messaging module (UC3). Request bodies are validated here;
+ * all business rules live in {@link MessageService}.
  */
 @RestController
 @RequestMapping("/api")
@@ -43,6 +45,12 @@ public class MessageController {
         return messageService.listConversations(currentUserId());
     }
 
+    /** Message history of one conversation, oldest first; marks incoming messages as read (FR-21). */
+    @GetMapping("/conversations/{id}/messages")
+    public List<MessageDto> getMessages(@PathVariable("id") Long conversationId) {
+        return messageService.getMessages(conversationId, currentUserId());
+    }
+
     /** Sends a message into a conversation the current user takes part in (FR-19). */
     @PostMapping("/conversations/{id}/messages")
     @ResponseStatus(HttpStatus.CREATED)
@@ -52,10 +60,10 @@ public class MessageController {
     }
 
     /**
-     * The authenticated user's id. It will be read from the security context once the
-     * auth module (UC1) is in place.
+     * The authenticated user's id. It is read from the security context once the auth module (UC1)
+     * provides it; until then the endpoints answer 501 like the other modules.
      */
     private Long currentUserId() {
-        throw new UnsupportedOperationException("Authentication is not implemented yet (Sprint 1, T3.1)");
+        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Authentication integration pending (T3.1)");
     }
 }
