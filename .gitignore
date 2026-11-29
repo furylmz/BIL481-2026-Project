@@ -17,8 +17,9 @@ Desktop.ini
 !.env.sample
 !.env.template
 
-# Logs
+# Logs (except test and deployment evidence committed with the documents)
 *.log
+!docs/**/logs/**/*.log
 
 # Dependencies and Python environments
 node_modules/
