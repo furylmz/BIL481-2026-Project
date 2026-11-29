@@ -5,19 +5,26 @@
 | **Course** | BIL 481 Software Engineering — Project Assignment 3 |
 | **Project** | UniHelp — Campus Helping Platform |
 | **Document** | Acceptance Tests and Acceptance Criteria |
-| **Version** | 0.1 (draft) |
+| **Version** | 1.0 (Final) |
 | **Due date** | 29-11-2026 |
 
 ## Contributors
 
-<!-- TODO: Taha — finalize the contributors list and Table of Contents (as in PA-2). -->
-
 | Name | Role | GitHub | Sections Written |
 |---|---|---|---|
-| Furkan Yılmaz | Project Manager, Backend Developer (Authentication, Security, Reporting, Notifications) | `@furylmz` | §§3.1, 3.4, 4.1, 4.4 |
-| Efe Deniz Kahvecioğlu | QA / Test Lead, DevOps Engineer, Backend Developer (Messaging, Data Lifecycle) | `@efed3n1z` | §§1, 2, 3.3, 4.3, 5 (template and AT-03) |
-| Enis Talha Öztepe | Software Architect, Backend Developer (Posts, Search, Admin, Database) | `@enisoztepe` | §§3.2, 4.2 |
-| Muhammed Taha Kaya | Requirements Analyst, UI/UX Designer, Frontend Developer | `@mt-kaya` | ToC & final review |
+| Furkan Yılmaz | Project Manager, Backend Developer (Authentication, Security, Reporting, Notifications) | `@furylmz` | §§2 (UC1/UC4), 3.1, 3.4, 4.1, 4.4, 5 (AT-01, AT-04) |
+| Efe Deniz Kahvecioğlu | QA / Test Lead, DevOps Engineer, Backend Developer (Messaging, Data Lifecycle) | `@efed3n1z` | §§1, 2 (structure & UC3), 3.3, 4.3, 5 (template & AT-03) |
+| Enis Talha Öztepe | Software Architect, Backend Developer (Posts, Search, Admin, Database) | `@enisoztepe` | §§2 (UC2), 3.2, 4.2, 5 (AT-02) |
+| Muhammed Taha Kaya | Requirements Analyst, UI/UX Designer, Frontend Developer | `@m-tkaya` | §2 (frontend/NFR traceability), Change Record, Contributors, ToC, final review & PDF export |
+
+## Change Record
+
+| Version | Date | Updated Section | Description of Changes | Updated By |
+|---|---|---|---|---|
+| 0.1 | 29-11-2026 | §§1, 2, 3.3, 4.3, 5 | Initial document structure, pass/fail rules, UC3 criteria, and AT-03 (PR #8; step 15/16 wording refined in PR #11) | Efe Deniz Kahvecioğlu |
+| 0.2 | 29-11-2026 | §§2, 3.2, 4.2, 5 | Added UC2 acceptance criteria (AC-2.1–AC-2.9), AT-02 steps, mapping, and Run 2 execution note (PR #9, PR #13) | Enis Talha Öztepe |
+| 0.3 | 29-11-2026 | §§2, 3.1, 3.4, 4.1, 4.4, 5 | Added UC1 (AC-1.1–AC-1.8, AT-01) and UC4 (AC-4.1–AC-4.8, AT-04) criteria, tests, traceability, and mappings (PR #15) | Furkan Yılmaz |
+| 1.0 | 29-11-2026 | Header, Contributors, §2, §4.2, Task Matrix | Added frontend automated test traceability, fixed §4.2 Steps table heading, added Change Record, finalized Contributors, ToC, Task Matrix, and exported PDF | Muhammed Taha Kaya |
 
 ## Table of Contents
 
@@ -100,10 +107,12 @@ Requirements → design → implementation → acceptance criteria → acceptanc
 
 | Use case | Requirements | Design (Design Document) | Implementation | Acceptance criteria | Acceptance test | Automated tests |
 |---|---|---|---|---|---|---|
-| UC1 | FR-01 – FR-05; NFR-02, NFR-03, NFR-04 | §3.2, §2.2.1, §2.3.1, §4.1.3 | `com.unihelp.auth` (`AuthServiceImpl`, `AuthController`, `security.SecurityConfig`), `com.unihelp.notification` (verification e-mail); frontend `RegisterPage`, `LoginPage`, `AuthContext` | AC-1.1 – AC-1.8 | AT-01 | `AuthServiceImplTest` (TC-01, TC-02), `AuthFlowIntegrationTest`, `CsrfBootstrapIntegrationTest`, `AuthDtoPrivacyTest`, `NotificationServiceImplTest` |
-| UC2 | FR-09 – FR-13 | §3.3, §2.3.2 | `com.unihelp.post`, frontend `PostFormPage`, `PostDetailPage` | AC-2.1–AC-2.9 | AT-02 | `PostAcceptanceIntegrationTest`, `PostPersistenceTest`; unmocked guest/readiness diagnostic in `PostDemoReadinessTest` |
-| UC3 | FR-14 – FR-17, FR-19, FR-20; NFR-02, NFR-04 | §3.4, §2.3.2, §2.3.3 | `com.unihelp.post` (feed, search, detail), `com.unihelp.message`; frontend `FeedPage`, `PostDetailPage`, `ConversationPage` | AC-3.1 – AC-3.10 | AT-03 | `MessageServiceImplTest`, `MessagingPrivacyIntegrationTest` (TC-04), `AesGcmMessageEncryptorTest`, `MessageApiErrorFormatTest`, `MessageDtoPrivacyTest`; TC-06 (search) |
-| UC4 | FR-25 – FR-28; NFR-03, NFR-04 | §3.5, §2.2.4, §2.3.4 | `com.unihelp.report` (`ReportServiceImpl`), `com.unihelp.post.PostModeration`, `com.unihelp.admin` (Enis), `AuthService.setSuspended`; frontend `ReportDialog`, `AdminReportsPage` | AC-4.1 – AC-4.8 | AT-04 | `ReportServiceIntegrationTest` (TC-05), `PostAcceptanceIntegrationTest` (admin restore/remove/suspension), `AuthServiceImplTest.suspensionBlocksLoginAndEndsSessions`, `AuthFlowIntegrationTest.suspensionEndsOpenSessions`, `AuthDtoPrivacyTest` |
+| UC1 | FR-01 – FR-05; NFR-02, NFR-03, NFR-04 | §3.2, §2.2.1, §2.3.1, §4.1.3 | `com.unihelp.auth` (`AuthServiceImpl`, `AuthController`, `security.SecurityConfig`), `com.unihelp.notification` (verification e-mail); frontend `RegisterPage`, `LoginPage`, `AuthContext` | AC-1.1 – AC-1.8 | AT-01 | `AuthServiceImplTest` (TC-01, TC-02), `AuthFlowIntegrationTest`, `CsrfBootstrapIntegrationTest`, `AuthDtoPrivacyTest`, `NotificationServiceImplTest`; frontend `UniHelpFlows.test.jsx` (#4–#8, #21) |
+| UC2 | FR-09 – FR-13 | §3.3, §2.3.2 | `com.unihelp.post`, frontend `PostFormPage`, `PostDetailPage` | AC-2.1–AC-2.9 | AT-02 | `PostAcceptanceIntegrationTest`, `PostSessionHttpIntegrationTest`, `PostPersistenceTest`, `PostDemoReadinessTest`; frontend `UniHelpFlows.test.jsx` (#11–#13, #22–#24) |
+| UC3 | FR-14 – FR-17, FR-19, FR-20; NFR-02, NFR-04 | §3.4, §2.3.2, §2.3.3 | `com.unihelp.post` (feed, search, detail), `com.unihelp.message`; frontend `FeedPage`, `PostDetailPage`, `ConversationPage` | AC-3.1 – AC-3.10 | AT-03 | `MessageServiceImplTest`, `MessagingPrivacyIntegrationTest` (TC-04), `AesGcmMessageEncryptorTest`, `MessageApiErrorFormatTest`, `MessageDtoPrivacyTest`; TC-06 (search); frontend `UniHelpFlows.test.jsx` (#9–#10, #17, #25–#27) |
+| UC4 | FR-25 – FR-28; NFR-03, NFR-04 | §3.5, §2.2.4, §2.3.4 | `com.unihelp.report` (`ReportServiceImpl`), `com.unihelp.post.PostModeration`, `com.unihelp.admin` (Enis), `AuthService.setSuspended`; frontend `ReportDialog`, `AdminReportsPage` | AC-4.1 – AC-4.8 | AT-04 | `ReportServiceIntegrationTest` (TC-05), `PostAcceptanceIntegrationTest` (admin restore/remove/suspension), `AuthServiceImplTest.suspensionBlocksLoginAndEndsSessions`, `AuthFlowIntegrationTest.suspensionEndsOpenSessions`, `AuthDtoPrivacyTest`; frontend `UniHelpFlows.test.jsx` (#14–#16, #18–#19) |
+
+*Cross-cutting frontend & NFR checks:* `frontend/src/test/UniHelpFlows.test.jsx` (27 Vitest + React Testing Library tests running in CI) additionally verifies Turkish/English switching (`NFR-12`, #1), theme persistence (#2), guest privacy (#3), public KVKK legal routes (#20), XSS plain-text escaping (`FR-13`, `NFR-03`, #24), and the `FR-21` unread-counter refresh fix (#27); responsive layout (`NFR-06`) and WCAG 2.1 AA accessibility (`NFR-07`) are checked separately via Chrome Lighthouse and viewport audits (Test Results Report §2.5).
 
 ---
 
@@ -137,7 +146,7 @@ UC2 requires every criterion below. These are acceptance targets; automated API 
 | AC-2.3 | FR-10 | At most one actual JPEG/PNG, ≤5,000,000 input bytes, is accepted and retrievable from authenticated detail. Duplicate image parts, forged files, incorrect MIME/type and unsupported types return 400; >5,000,000 bytes returns 413, without creating a post/image. |
 | AC-2.4 | FR-11 | The author edits and deletes their post: PUT 200 and DELETE 204. Updating without an image retains it; replacement leaves exactly one image row and removes the old file after commit. Deletion removes image, conversations/messages and reports. |
 | AC-2.5 | FR-11 | Another student receives 403 for PUT and DELETE (also resolve); title, author, status, timestamps, image reference/file and dependent rows remain unchanged. |
-| AC-2.6 | FR-12 | Author resolve returns 200 and RESOLVED; repeated resolve is idempotent. The post disappears from default ACTIVE feed; UI shows a Resolved badge and no send option. Messaging must reject new messages with 409 (verified by UC3 after Efe's implementation is merged). |
+| AC-2.6 | FR-12 | Author resolve returns 200 and RESOLVED; repeated resolve is idempotent. The post disappears from default ACTIVE feed; UI shows a Resolved badge and no send option. Messaging must reject new messages with 409 (verified end-to-end in UC3 / AT-03). |
 | AC-2.7 | FR-13, NFR-03 | Title, description and location are HTML-encoded before persistence; script/image-event payloads are stored as text, never executable markup. The SPA renders text without HTML interpretation; browser execution checks must confirm no script runs. |
 | AC-2.8 | FR-04, FR-20, NFR-04 | Post card/detail API responses expose only authorAlias for the author: no authorId, e-mail or User object. Hidden/archived posts are not exposed to another student's detail request (404). |
 | AC-2.9 | FR-11, NFR-03 | Guests receive 401; forged identity headers do not authenticate; inactive/suspended accounts receive 403. Identity comes only from the trusted principal established by UC1, not from form data. |
@@ -230,6 +239,8 @@ Each test uses the template below.
 | **Use case / criteria** | UC2, AC-2.1–AC-2.9 (FR-09–FR-13; relevant privacy/access controls) |
 | **Preconditions** | Full demo deployed from the integrated build; A and B registered/verified/logged in through UC1; separate sessions and valid CSRF tokens; empty test database and private image storage. Prepare a valid PNG, JPEG, exact 5 MB PNG, 5 MB + 1 byte file, forged PNG and GIF. |
 | **Type / Tester** | Browser end-to-end plus API/database/file assertions; Enis Talha Öztepe. Automated support uses MockMvc, real post service, H2 and real filesystem; auth principal/alias fixtures are explicitly substituted there. |
+
+**Steps**
 
 | Step | Action | Expected result | Criteria |
 |---|---|---|---|
@@ -392,9 +403,9 @@ R = Responsible (wrote the section), C = Contributed / reviewed.
 | Section / task | Furkan Yılmaz | Efe Deniz Kahvecioğlu | Enis Talha Öztepe | Muhammed Taha Kaya |
 |---|:-:|:-:|:-:|:-:|
 | Document structure, template and pass/fail rules (§1, §4 template) | | R | | |
-| Contributors list and Table of Contents | | | | |
+| Contributors list, Change Record, Table of Contents & PDF export | | | | R |
 | 2 Traceability (structure and UC3 row) | | R | | |
-| 2 Traceability (UC1, UC2, UC4 rows) | R | | C | |
+| 2 Traceability (UC1, UC2, UC4 rows & frontend/NFR coverage) | R | | C | C |
 | 3.1 / 4.1 / 5 UC1 criteria and AT-01 | R | | | |
 | 3.2 / 4.2 / 5 UC2 criteria and AT-02 | | | R | |
 | 3.3 / 4.3 / 5 UC3 criteria and AT-03 | | R | | |

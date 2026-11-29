@@ -5,19 +5,27 @@
 | **Course** | BIL 481 Software Engineering — Project Assignment 3 |
 | **Project** | UniHelp — Campus Helping Platform |
 | **Document** | Deployment Plan |
-| **Version** | 0.1 (draft) |
+| **Version** | 1.0 (Final) |
 | **Due date** | 29-11-2026 |
 
 ## Contributors
 
-<!-- TODO: Taha — finalize the contributors list and Table of Contents (as in PA-2). -->
-
 | Name | Role | GitHub | Sections Written |
 |---|---|---|---|
-| Furkan Yılmaz | Project Manager, Backend Developer (Authentication, Security, Reporting, Notifications) | `@furylmz` | §3.5.1 |
-| Efe Deniz Kahvecioğlu | QA / Test Lead, DevOps Engineer, Backend Developer (Messaging, Data Lifecycle) | `@efed3n1z` | §§1, 2, 3.1–3.4, 3.6, 4 |
+| Furkan Yılmaz | Project Manager, Backend Developer (Authentication, Security, Reporting, Notifications) | `@furylmz` | §3.5.1, §3.6 (C9) |
+| Efe Deniz Kahvecioğlu | QA / Test Lead, DevOps Engineer, Backend Developer (Messaging, Data Lifecycle) | `@efed3n1z` | §§1, 2, 3.1–3.4, 3.6 (C1–C8), 4 |
 | Enis Talha Öztepe | Software Architect, Backend Developer (Posts, Search, Admin, Database) | `@enisoztepe` | §3.5.2 |
-| Muhammed Taha Kaya | Requirements Analyst, UI/UX Designer, Frontend Developer | `@mt-kaya` | §3.5.3 |
+| Muhammed Taha Kaya | Requirements Analyst, UI/UX Designer, Frontend Developer | `@m-tkaya` | §3.5.3, §1.2 diagram update, Change Record, Contributors, ToC & final PDF export |
+
+## Change Record
+
+| Version | Date | Updated Section | Description of Changes | Updated By |
+|---|---|---|---|---|
+| 0.1 | 29-11-2026 | §§1–4 | Initial Docker Compose deployment plan, nginx proxy, `scripts/deploy.sh`, and trial deployment logs (PR #8) | Efe Deniz Kahvecioğlu |
+| 0.2 | 29-11-2026 | §3.5.2 | Added posts, private image volume (`post-images`), and database configuration (PR #9, updated PR #14) | Enis Talha Öztepe |
+| 0.3 | 29-11-2026 | §§2.5–2.6, 3.2, 3.6, 4 | Added backup/restore scripts, final deployment logs, `.gitignore`/`.gitattributes` fixes, and dual-job CI (PR #11, PR #16) | Efe Deniz Kahvecioğlu |
+| 0.4 | 29-11-2026 | §3.5.1, §3.6 (C9) | Added authentication, session/CSRF, allowed domains, and SMTP/demo mail configuration (PR #15) | Furkan Yılmaz |
+| 1.0 | 29-11-2026 | §§1.2, 1.3, 2.4, 3.5.3, ToC, Task Matrix | Added §3.5.3 Frontend configuration, updated §1.2 architecture diagram with `post-images` and auth/mail env vars, finalized Contributors, Change Record, Task Matrix, and exported PDF | Muhammed Taha Kaya |
 
 ## Table of Contents
 
@@ -72,16 +80,18 @@ flowchart LR
         F["frontend<br/>nginx 1.27<br/>React SPA (static files)<br/>port 80 → host 8081"]
         B["backend<br/>Spring Boot 3.5 / Java 21<br/>REST API /api<br/>port 8080"]
         D[("db<br/>PostgreSQL 16<br/>port 5432<br/>volume db-data")]
+        V[("volume post-images<br/>/app/data/post-images")]
         F -- "/api/* (reverse proxy)" --> B
         B -- "JDBC" --> D
+        B -- "read/write (FR-10)" --> V
     end
 
-    K[".env<br/>MESSAGE_ENCRYPTION_KEY"] -.-> B
+    K[".env<br/>MESSAGE_ENCRYPTION_KEY<br/>ALLOWED_EMAIL_DOMAINS<br/>ADMIN_* · MAIL_*/SMTP_*"] -.-> B
 ```
 
 - The browser loads the SPA and calls the API from the **same origin** (`http://localhost:8081`). nginx forwards `/api/*` to `backend:8080` inside the Compose network, so session cookies and CSRF headers work without CORS configuration.
 - The backend reaches the database by its service name (`db`); the database is started first and the backend waits until it is healthy.
-- Database files are stored in the named volume `db-data`, so data survives container restarts.
+- Database files are stored in the named volume `db-data` and uploaded post images are stored in the private named volume `post-images`, so both survive container restarts.
 
 ### 1.3 Tools
 
@@ -95,7 +105,7 @@ flowchart LR
 | `node` image | 22 Alpine (22.23) | Builds the React SPA with Vite |
 | `nginx` image | 1.27 Alpine (1.27.5) | Serves the SPA and proxies `/api` |
 | `scripts/deploy.sh` | — | One-command deployment, key generation, readiness wait |
-| GitHub Actions | — | Builds and tests the backend on every pull request (§2.5) |
+| GitHub Actions | — | Builds and tests both backend and frontend on every pull request (§2.5) |
 | OpenSSL | any | Generates the message encryption key |
 
 ### 1.4 Deployment Environment
@@ -194,13 +204,13 @@ flowchart LR
 | V5 | API is reachable through nginx | `curl -i http://localhost:8081/api/conversations` | `401` with `application/problem+json` and "Please log in to continue." (request without a session reaches Spring), not `502 Bad Gateway` |
 | V6 | Encryption key is enforced | Start without a key | Compose refuses to start; the backend stops with `MESSAGE_ENCRYPTION_KEY is not set` |
 
-The outputs of these checks from the trial deployment are in §4.
+The outputs of these checks from the final deployment are in §4.
 
 ### 2.4 Stop, Restart and Reset
 
 | Goal | Command | Data |
 |---|---|---|
-| Stop the system | `./scripts/deploy.sh --stop` or `docker compose down` | Kept (volume `db-data`) |
+| Stop the system | `./scripts/deploy.sh --stop` or `docker compose down` | Kept (volumes `db-data`, `post-images`) |
 | Restart after a code change | `git pull` then `./scripts/deploy.sh` | Kept |
 | Rebuild one service | `docker compose up -d --build backend` | Kept |
 | Reset to an empty database (before a demo) | `docker compose down -v` then `./scripts/deploy.sh` | **Deleted** |
@@ -281,7 +291,7 @@ Port 8080 and 5432 are published for API tests with Postman and for database ins
 
 **Secret handling**
 
-- `MESSAGE_ENCRYPTION_KEY` is the only secret. It lives in `.env` on the demo host. `.env` is excluded by `.gitignore`; only `.env.example` (without a value) is committed.
+- `MESSAGE_ENCRYPTION_KEY` is the only **required** secret for the demo; if `ADMIN_PASSWORD` or `SMTP_PASSWORD` are set (§3.5.1), they are also treated as secrets in `.env`. `.env` lives on the demo host and is excluded by `.gitignore`; only `.env.example` (without values) is committed.
 - Docker Compose refuses to start if the variable is empty (`${MESSAGE_ENCRYPTION_KEY:?…}`), and the backend also refuses to start if the key is missing or not 32 bytes. So the system never runs with a weak or missing key.
 - The database password `unihelp` is acceptable for a local demo because the database is not exposed beyond the demo laptop. For an internet-facing deployment it must be replaced by a generated password set in the hosting provider's secret settings.
 
@@ -375,7 +385,16 @@ docker compose logs backend | grep -A4 "Subject: UniHelp: verify"
 
 #### 3.5.3 Frontend (Taha)
 
-<!-- TODO: Taha — frontend build settings or environment-specific options, if any. -->
+Implemented in PR #6 (T3.3, T3.8, T3.12) and PR #12 (`FR-21` unread counter refresh). The React SPA (`frontend/`) is compiled into static assets and needs **no environment-specific build variables** (`VITE_*`), so the same build works identically behind Vite's dev proxy or nginx in Docker.
+
+| Configuration | Final value / file | Reason |
+|---|---|---|
+| Build toolchain | React 18.3 + Vite 6.4 (`frontend/package.json`, `frontend/vite.config.js`), built inside `node:22-alpine` with `npm ci && npm run build` (`frontend/Dockerfile`) | Reproducible static bundle (`frontend/dist/`, ~460 kB JS / ~45 kB CSS) served by `nginx:1.27-alpine` |
+| API & CSRF client | Relative base path `/api` (`frontend/src/api/unihelpApi.js`); bootstraps `XSRF-TOKEN` via `GET /api/auth/csrf`, sends `X-XSRF-TOKEN` on mutating calls, restores active sessions via `GET /api/auth/me`, and handles `401` redirects (`FR-07`) | Same-origin cookies and CSRF work without CORS or environment-specific URLs |
+| Local dev proxy | `vite.config.js` proxies `/api` to `http://localhost:8080` during `npm run dev` | Mirrors the production `nginx.conf` `/api/` reverse proxy during local development |
+| Client-side upload & security rules | Pre-upload JPEG/PNG and ≤ 5 MB check (`PostFormPage.jsx`, FR-10); escaped JSX plain-text rendering only (`FR-13`, `NFR-03`); zero `/api/posts` requests when unauthenticated (`HomePage.jsx`, `NFR-03`) | Immediate user feedback before hitting nginx `6m` / backend limits and defense-in-depth against XSS |
+| Browser storage (`localStorage`) | Only two functional preference keys: `unihelp_lang` (`tr` default / `en`, `NFR-12`) and `unihelp_theme` (`light` / `dark`, applied pre-paint in `frontend/index.html` to prevent FOUC) | Zero third-party trackers or analytics; documented on public non-auth-gated `/privacy`, `/terms`, and `/cookies` pages |
+| Automated checks (CI) | `npx vitest run` (27 Vitest + React Testing Library flow tests) and `npm run build` in `.github/workflows/ci.yml` (§2.5) | Prevents UI, localization, privacy, and build regressions on every pull request |
 
 ### 3.6 Configuration Changes Made During Deployment
 
@@ -449,15 +468,14 @@ R = Responsible (wrote the section / did the task), C = Contributed / reviewed.
 
 | Section / task | Furkan Yılmaz | Efe Deniz Kahvecioğlu | Enis Talha Öztepe | Muhammed Taha Kaya |
 |---|:-:|:-:|:-:|:-:|
-| Contributors list and Table of Contents | | | | |
-| 1 Deployment Overview | | R | | |
-| 2 Deployment Process (incl. `scripts/deploy.sh`) | | R | | |
+| Contributors list, Change Record, Table of Contents & PDF export | | | | R |
+| 1 Deployment Overview (incl. §1.2 diagram update) | | R | | C |
+| 2 Deployment Process (incl. `scripts/deploy.sh`, CI §2.5) | | R | | |
 | 2.6 Backup and Restore (incl. `scripts/backup.sh`, `scripts/restore.sh`) | | R | | |
 | 3.1–3.4 Services, environment, backend and proxy configuration | | R | | |
 | 3.5.1 Authentication, sessions and e-mail configuration | R | | | |
-| 3.6 Configuration change C9 (auth and SMTP variables) | R | | | |
 | 3.5.2 Posts, images and database configuration | | | R | |
-| 3.5.3 Frontend configuration | | | | |
-| 3.6 Configuration changes | | R | | |
-| 4 Logs and Outputs (trial deployment) | | R | | |
-| Code: `docker-compose.yml`, Dockerfiles, `nginx.conf`, `.env.example` | | R | | |
+| 3.5.3 Frontend configuration | | | | R |
+| 3.6 Configuration changes (C1–C8 Efe, C9 Furkan) | C | R | | |
+| 4 Logs and Outputs (final deployment) | | R | | |
+| Code: `docker-compose.yml`, Dockerfiles, `nginx.conf`, `.env.example` | C | R | C | |

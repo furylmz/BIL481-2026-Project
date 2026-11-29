@@ -1,0 +1,59 @@
+UniHelp Frontend Verification Log (T4.5, NFR-07, NFR-12)
+=======================================================
+Commit: 912da8f (origin/main)
+Timestamp: 2026-11-29 15:25:27 UTC
+Node: v24.22.1 | npm: 11.19.1
+
+--- 1. Unit & Flow Tests: npx vitest run --reporter=verbose ---
+RUN  v3.2.7 C:/Users/Taha/.gemini/antigravity/scratch/BIL481-2026-Project/frontend
+
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 1. defaults to Turkish on HomePage, switches to English via EN toggle, and persists to localStorage 139ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 2. toggles dark and light themes via header button and persists unihelp_theme 118ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 3. renders guest HomePage at / with interactive showcase and makes ZERO searchPosts calls 81ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 4. redirects unauthenticated direct visit to /feed straight to /login without calling searchPosts 28ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 5. TC-01 (EN): RegisterPage shows exact PA-2 error on non-university domain and stays on /register 633ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 6. TC-01 (TR): RegisterPage maps RFC 9457 error to Turkish and updates password checklist live 629ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 7. UC1 verification: RegisterPage handles /verify?token=... and links to /login 78ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 8. TC-02 (EN & TR): LoginPage renders exact 423 lockout error in role="alert" 640ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 9. TC-06 (EN): FeedPage searches nonexistentkeyword12345 and renders exact "No posts found" 420ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 10. TC-06 (TR): FeedPage searches nonexistentkeyword12345 and renders exact "İlan bulunamadı" 488ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 11. FR-10: PostFormPage rejects non-JPEG/PNG and > 5 MB files client-side 11ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 12. PostFormPage edit mode pre-fills from getPostDetail and saves via updatePost 98ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 13. FR-12: PostDetailPage disables message textarea and submit button when status is RESOLVED 19ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 14. TC-05 (part 1a): PostDetailPage + ReportDialog surface exact 409 duplicate report error in EN 137ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 15. TC-05 (part 1b): FeedPage + ReportDialog translate 409 error in TR and support Escape to close 389ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 16. TC-05 (part 2): AdminReportsPage shows auto-hidden alert, expands reports, executes actions, loads Audit Log, and exposes ZERO e-mails 333ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 17. ConversationPage loads live conversations & messages and surfaces 409 resolved post error 379ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 18. App shell displays admin displayAlias, ADMIN badge, and Admin Queue without exposing e-mail 44ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 19. authenticated student nav replaces guest links with Akış / İlan Ver / Sohbetler and hides self-report on own post 44ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 20. renders public bilingual Privacy, Terms, and Cookie Policy pages from footer links without auth 287ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 21. unihelpApi attaches X-XSRF-TOKEN on mutating requests and handles 204 safely 11ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 22. UC2 (FR-09): PostFormPage submits a new post with valid fields and calls createPost 1615ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 23. UC2 (FR-11, FR-12): PostDetailPage lets the author resolve and delete their post after confirmation 344ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 24. Security (FR-13, NFR-03): renders HTML/script payloads as escaped plain text with zero script execution 5ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 25. UC3 (FR-16): FeedPage passes combined keyword, category, subtype, status and ISO UTC date range filters to searchPosts 447ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 26. UC3 (FR-19, FR-20): PostDetailPage starts an anonymous conversation and routes to /conversations/:id 746ms
+ ✓ src/test/UniHelpFlows.test.jsx > UniHelp Frontend — i18n, Theme, Security & Functional Flows > 27. UC3 (FR-21, BUG-05): ConversationPage clears the sidebar unread badge when a thread finishes loading 109ms
+
+ Test Files  1 passed (1)
+      Tests  27 passed (27)
+   Start at  18:25:28
+   Duration  10.37s (transform 198ms, setup 255ms, collect 793ms, tests 8.28s, environment 716ms, prepare 122ms)
+
+Exit code: 0
+
+--- 2. Production Bundle Build: npm run build ---
+> unihelp-frontend@0.1.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 486 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   2.18 kB │ gzip:   1.02 kB
+dist/assets/index-YguSQn1R.css   44.99 kB │ gzip:   8.70 kB
+dist/assets/index-B-MKuW0t.js   460.21 kB │ gzip: 146.90 kB
+✓ built in 1.33s
+
+Exit code: 0
