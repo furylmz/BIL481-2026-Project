@@ -1,0 +1,160 @@
+AT-01 API run — 2026-11-29T15:07:22Z — base http://localhost:8081
+Session cookie values are redacted. Verification links are read from the backend log (demo mail mode).
+
+=== Step 1 (AC-1.1): non-university and look-alike domains are rejected ===
+
+### [guest] POST /api/auth/register {"email":"ali@gmail.com","password":"Secret123"}
+HTTP 400  [expected 400: OK]
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"A verified university e-mail address is required","instance":"/api/auth/register"}
+
+### [guest] POST /api/auth/register {"email":"a@etu.edu.tr.example.com","password":"Secret123"}
+HTTP 400  [expected 400: OK]
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"A verified university e-mail address is required","instance":"/api/auth/register"}
+
+### [guest] POST /api/auth/register {"email":"a@mail.etu.edu.tr","password":"Secret123"}
+HTTP 400  [expected 400: OK]
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"A verified university e-mail address is required","instance":"/api/auth/register"}
+
+### [guest] POST /api/auth/login {"email":"ali@gmail.com","password":"Secret123"}
+HTTP 401  [expected 401: OK]
+{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Invalid e-mail or password","instance":"/api/auth/login"}
+
+=== Step 2 (AC-1.2): password policy ===
+
+### [guest] POST /api/auth/register {"email":"at.author@etu.edu.tr","password":"short1A"}
+HTTP 400  [expected 400: OK]
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/api/auth/register"}
+
+### [guest] POST /api/auth/register {"email":"at.author@etu.edu.tr","password":"alllowercase1"}
+HTTP 400  [expected 400: OK]
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/api/auth/register"}
+
+### [guest] POST /api/auth/register {"email":"at.author@etu.edu.tr","password":"NoDigitsHere"}
+HTTP 400  [expected 400: OK]
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/api/auth/register"}
+
+=== Step 3 (AC-1.3, AC-1.5): registration of A creates a PENDING account and sends a link ===
+
+### [A] POST /api/auth/register {"email":"at.author@etu.edu.tr","password":"Author2026"}
+HTTP 201  [expected 201: OK]
+{"message":"Verification e-mail sent. Please check your inbox."}
+
+### [A] POST /api/auth/register {"email":"AT.Author@etu.edu.tr","password":"Author2026"}
+HTTP 409  [expected 409: OK]
+{"type":"about:blank","title":"Conflict","status":409,"detail":"E-mail address is already registered","instance":"/api/auth/register"}
+
+### [A] POST /api/auth/login {"email":"at.author@etu.edu.tr","password":"Author2026"}
+HTTP 403  [expected 403: OK]
+{"type":"about:blank","title":"Forbidden","status":403,"detail":"Please verify your e-mail address first","instance":"/api/auth/login"}
+
+=== Step 4 (AC-1.4): verification link (single use) ===
+
+Backend log line (demo mail mode):
+E-mail not sent (SMTP disabled). To: a***@etu.edu.tr | Subject: UniHelp: verify your university e-mail
+http://localhost:8081/verify?token=<token>
+
+### [guest] GET /api/auth/verify?token=invalid-token 
+HTTP 400  [expected 400: OK]
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"This verification link is invalid or has already been used.","instance":"/api/auth/verify"}
+
+### [A] GET /api/auth/verify?token=8WN3O3GrjuZyymDDcEFZTbC8V7TPa5ACtC6zMToB0Lk 
+HTTP 200  [expected 200: OK]
+{"message":"E-mail verified. You can now log in."}
+
+### [A] GET /api/auth/verify?token=8WN3O3GrjuZyymDDcEFZTbC8V7TPa5ACtC6zMToB0Lk 
+HTTP 400  [expected 400: OK]
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"This verification link is invalid or has already been used.","instance":"/api/auth/verify"}
+
+=== Step 5 (AC-1.6, AC-1.8): login, session cookie, own profile ===
+
+### [A] POST /api/auth/login {"email":"at.author@etu.edu.tr","password":"Author2026"}
+HTTP 200  [expected 200: OK]
+Set-Cookie: SESSION=<redacted>; Path=/; HttpOnly; SameSite=Lax
+{"email":"at.author@etu.edu.tr","displayAlias":"WisePanda285","role":"STUDENT","status":"ACTIVE","notificationsEnabled":true}
+
+### [A] GET /api/auth/me 
+HTTP 200  [expected 200: OK]
+{"email":"at.author@etu.edu.tr","displayAlias":"WisePanda285","role":"STUDENT","status":"ACTIVE","notificationsEnabled":true}
+
+=== Step 6 (AC-1.5): second student B gets a different alias not derived from the e-mail ===
+
+### [B] POST /api/auth/register {"email":"at.seeker@etu.edu.tr","password":"Seeker2026"}
+HTTP 201  [expected 201: OK]
+{"message":"Verification e-mail sent. Please check your inbox."}
+
+### [B] GET /api/auth/verify?token=md8ZWmVUnXtyYVtM2gkXSpfQ6o3WmXci18NxVKwT1xE 
+HTTP 200  [expected 200: OK]
+{"message":"E-mail verified. You can now log in."}
+
+### [B] POST /api/auth/login {"email":"at.seeker@etu.edu.tr","password":"Seeker2026"}
+HTTP 200  [expected 200: OK]
+Set-Cookie: SESSION=<redacted>; Path=/; HttpOnly; SameSite=Lax
+{"email":"at.seeker@etu.edu.tr","displayAlias":"BoldTiger993","role":"STUDENT","status":"ACTIVE","notificationsEnabled":true}
+
+Aliases: A=WisePanda285 B=BoldTiger993
+
+=== Step 7 (AC-1.7): 5 consecutive wrong passwords lock C for 15 minutes ===
+
+### [C] POST /api/auth/register {"email":"at.other@etu.edu.tr","password":"Other2026x"}
+HTTP 201  [expected 201: OK]
+{"message":"Verification e-mail sent. Please check your inbox."}
+
+### [C] GET /api/auth/verify?token=dLlE0Y8o9jGEW8DXEPeLg44xc0jaPoq32ni2WySnlFs 
+HTTP 200  [expected 200: OK]
+{"message":"E-mail verified. You can now log in."}
+
+### [C] POST /api/auth/login {"email":"at.other@etu.edu.tr","password":"Wrong2026x"}
+HTTP 401  [expected 401: OK]
+{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Invalid e-mail or password","instance":"/api/auth/login"}
+
+### [C] POST /api/auth/login {"email":"at.other@etu.edu.tr","password":"Wrong2026x"}
+HTTP 401  [expected 401: OK]
+{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Invalid e-mail or password","instance":"/api/auth/login"}
+
+### [C] POST /api/auth/login {"email":"at.other@etu.edu.tr","password":"Wrong2026x"}
+HTTP 401  [expected 401: OK]
+{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Invalid e-mail or password","instance":"/api/auth/login"}
+
+### [C] POST /api/auth/login {"email":"at.other@etu.edu.tr","password":"Wrong2026x"}
+HTTP 401  [expected 401: OK]
+{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Invalid e-mail or password","instance":"/api/auth/login"}
+
+### [C] POST /api/auth/login {"email":"at.other@etu.edu.tr","password":"Wrong2026x"}
+HTTP 423  [expected 423: OK]
+{"type":"about:blank","title":"Locked","status":423,"detail":"Account locked. Try again in 15 minutes.","instance":"/api/auth/login"}
+
+### [C] POST /api/auth/login {"email":"at.other@etu.edu.tr","password":"Other2026x"}
+HTTP 423  [expected 423: OK]
+{"type":"about:blank","title":"Locked","status":423,"detail":"Account locked. Try again in 15 minutes.","instance":"/api/auth/login"}
+
+=== Step 8 (AC-1.8): protected API without session, logout needs CSRF and ends the session ===
+
+### [guest] GET /api/auth/me 
+HTTP 401  [expected 401: OK]
+Set-Cookie: SESSION=<redacted>; Path=/; HttpOnly; SameSite=Lax
+{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Please log in to continue.","instance":"/api/auth/me"}
+
+### [guest] GET /api/posts 
+HTTP 401  [expected 401: OK]
+{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Please log in to continue.","instance":"/api/posts"}
+
+### [A] POST /api/auth/logout (no X-XSRF-TOKEN header)
+HTTP 403  [expected 403: OK]
+{"type":"about:blank","title":"Forbidden","status":403,"detail":"Your session has expired or the request is invalid. Please reload the page.","instance":"/api/auth/logout"}
+
+### [A] POST /api/auth/logout 
+HTTP 204  [expected 204: OK]
+Set-Cookie: SESSION=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:10 GMT; Path=/
+Set-Cookie: SESSION=; Max-Age=0; Expires=Thu, 1 Jan 1970 00:00:00 GMT; Path=/; HttpOnly; SameSite=Lax
+
+
+### [A] GET /api/auth/me 
+HTTP 401  [expected 401: OK]
+Set-Cookie: SESSION=<redacted>; Path=/; HttpOnly; SameSite=Lax
+{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Please log in to continue.","instance":"/api/auth/me"}
+
+### [A] POST /api/auth/login {"email":"at.author@etu.edu.tr","password":"Author2026"}
+HTTP 200  [expected 200: OK]
+Set-Cookie: SESSION=<redacted>; Path=/; HttpOnly; SameSite=Lax
+{"email":"at.author@etu.edu.tr","displayAlias":"WisePanda285","role":"STUDENT","status":"ACTIVE","notificationsEnabled":true}
+

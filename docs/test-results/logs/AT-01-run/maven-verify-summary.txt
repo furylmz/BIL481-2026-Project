@@ -1,0 +1,19 @@
+mvn -B verify on the tested build (main ce92d1b + UC1 fix 1945a7a, 29-11-2026), Java 21; per-class results:
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.auth.AuthDtoPrivacyTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.auth.AuthFlowIntegrationTest
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.auth.AuthServiceImplTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.auth.CsrfBootstrapIntegrationTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.message.AesGcmMessageEncryptorTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.message.MessageApiErrorFormatTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.message.MessageDtoPrivacyTest
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.message.MessageServiceImplTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.message.MessagingPrivacyIntegrationTest
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.notification.NotificationServiceImplTest
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.post.PostAcceptanceIntegrationTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.post.PostDemoReadinessTest
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.post.PostPersistenceTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.post.PostSessionHttpIntegrationTest
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.report.ReportServiceIntegrationTest
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 com.unihelp.UniHelpApplicationTests
+Tests run: 76, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS

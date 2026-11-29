@@ -1,0 +1,4 @@
+NAME                             IMAGE                          COMMAND                  SERVICE    CREATED         STATUS                   PORTS
+bil481-2026-project-backend-1    bil481-2026-project-backend    "java -jar app.jar"      backend    3 minutes ago   Up 3 minutes             0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+bil481-2026-project-db-1         postgres:16                    "docker-entrypoint.s…"   db         3 minutes ago   Up 3 minutes (healthy)   0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+bil481-2026-project-frontend-1   bil481-2026-project-frontend   "/docker-entrypoint.…"   frontend   3 minutes ago   Up 3 minutes             0.0.0.0:8081->80/tcp, [::]:8081->80/tcp
