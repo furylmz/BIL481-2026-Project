@@ -100,10 +100,10 @@ Requirements → design → implementation → acceptance criteria → acceptanc
 
 | Use case | Requirements | Design (Design Document) | Implementation | Acceptance criteria | Acceptance test | Automated tests |
 |---|---|---|---|---|---|---|
-| UC1 | FR-01 – FR-05 | §3.2, §2.3.1 | `com.unihelp.auth`, frontend `RegisterPage`, `LoginPage` | <!-- TODO: Furkan --> | AT-01 | <!-- TODO: Furkan --> |
+| UC1 | FR-01 – FR-05; NFR-02, NFR-03, NFR-04 | §3.2, §2.2.1, §2.3.1, §4.1.3 | `com.unihelp.auth` (`AuthServiceImpl`, `AuthController`, `security.SecurityConfig`), `com.unihelp.notification` (verification e-mail); frontend `RegisterPage`, `LoginPage`, `AuthContext` | AC-1.1 – AC-1.8 | AT-01 | `AuthServiceImplTest` (TC-01, TC-02), `AuthFlowIntegrationTest`, `CsrfBootstrapIntegrationTest`, `AuthDtoPrivacyTest`, `NotificationServiceImplTest` |
 | UC2 | FR-09 – FR-13 | §3.3, §2.3.2 | `com.unihelp.post`, frontend `PostFormPage`, `PostDetailPage` | AC-2.1–AC-2.9 | AT-02 | `PostAcceptanceIntegrationTest`, `PostPersistenceTest`; unmocked guest/readiness diagnostic in `PostDemoReadinessTest` |
 | UC3 | FR-14 – FR-17, FR-19, FR-20; NFR-02, NFR-04 | §3.4, §2.3.2, §2.3.3 | `com.unihelp.post` (feed, search, detail), `com.unihelp.message`; frontend `FeedPage`, `PostDetailPage`, `ConversationPage` | AC-3.1 – AC-3.10 | AT-03 | `MessageServiceImplTest`, `MessagingPrivacyIntegrationTest` (TC-04), `AesGcmMessageEncryptorTest`, `MessageApiErrorFormatTest`, `MessageDtoPrivacyTest`; TC-06 (search) |
-| UC4 | FR-25 – FR-28 | §3.5, §2.3.4 | `com.unihelp.report`, `com.unihelp.admin`, frontend `ReportDialog`, `AdminReportsPage` | <!-- TODO: Furkan --> | AT-04 | <!-- TODO: Furkan --> |
+| UC4 | FR-25 – FR-28; NFR-03, NFR-04 | §3.5, §2.2.4, §2.3.4 | `com.unihelp.report` (`ReportServiceImpl`), `com.unihelp.post.PostModeration`, `com.unihelp.admin` (Enis), `AuthService.setSuspended`; frontend `ReportDialog`, `AdminReportsPage` | AC-4.1 – AC-4.8 | AT-04 | `ReportServiceIntegrationTest` (TC-05), `PostAcceptanceIntegrationTest` (admin restore/remove/suspension), `AuthServiceImplTest.suspensionBlocksLoginAndEndsSessions`, `AuthFlowIntegrationTest.suspensionEndsOpenSessions`, `AuthDtoPrivacyTest` |
 
 ---
 
@@ -111,7 +111,20 @@ Requirements → design → implementation → acceptance criteria → acceptanc
 
 ### 3.1 UC1 — Register, verify & log in with university e-mail
 
-<!-- TODO: Furkan — measurable criteria AC-1.x for FR-01 – FR-05 (e.g. non-university e-mail rejected with the exact message, password rule, verification link valid 24 h, unique alias, lockout after 5 failures for 15 minutes). -->
+UC1 is accepted when **all** of the following hold:
+
+| ID | Requirement | Acceptance criterion (measurable) |
+|---|---|---|
+| AC-1.1 | FR-01 | Registration with an e-mail whose domain is not exactly on the allowed list (e.g. `ali@gmail.com`, `a@etu.edu.tr.example.com`, `a@mail.etu.edu.tr`) returns **`400`** with the detail **"A verified university e-mail address is required"** (TR UI: "Doğrulanmış bir üniversite e-posta adresi (@etu.edu.tr) gereklidir."), and **no account is created**: a login with that address returns `401`. |
+| AC-1.2 | FR-02 | A password with fewer than 8 characters, without an uppercase letter or without a digit returns **`400`**. A second registration with an already registered address (in any upper/lower case) returns **`409`** "E-mail address is already registered". |
+| AC-1.3 | FR-03 | A valid registration returns **`201`** "Verification e-mail sent. Please check your inbox."; the account is **PENDING**: login with the correct password returns **`403`** "Please verify your e-mail address first". |
+| AC-1.4 | FR-03 | The link in the verification e-mail activates the account (**`200`** "E-mail verified. You can now log in."). The same link a second time, an unknown link or an empty token returns **`400`**; a link older than **24 hours** returns **`410`**. |
+| AC-1.5 | FR-04, NFR-04 | Every account gets a display alias of the form *adjective + animal + number* (regex `^[A-Z][a-z]+[A-Z][a-z]+\d{3,4}$`); two accounts never share an alias; the alias contains no part of the e-mail address. After login the UI shows the alias, not the e-mail. |
+| AC-1.6 | FR-05, NFR-03 | Login with correct data returns **`200`** with the caller's own profile (`email`, `displayAlias`, `role`, `status` = ACTIVE) and a `SESSION` cookie with **`HttpOnly`** and **`SameSite=Lax`**; `GET /api/auth/me` with this cookie returns `200` and the same alias. |
+| AC-1.7 | FR-05 | Wrong passwords 1–4 return **`401`** "Invalid e-mail or password" (the same text as for an unknown e-mail); the **5th** consecutive wrong password returns **`423`** "Account locked. Try again in 15 minutes." (TR: "Hesabınız geçici olarak kilitlendi…"); during the lock even the **correct** password returns `423`; after **15 minutes** the correct password works again. |
+| AC-1.8 | FR-05, NFR-03 | Without a session every protected endpoint (e.g. `/api/auth/me`, `/api/posts`) returns **`401`**; a state-changing request without the `X-XSRF-TOKEN` header returns **`403`**; logout returns **`204`** and afterwards the old session cookie gets `401`. |
+
+The 24-hour expiry (AC-1.4) and the end of the 15-minute lock (AC-1.7) cannot be waited for in a demo run; they are checked with a controllable clock in `AuthServiceImplTest` (§5).
 
 ### 3.2 UC2 — Create and manage a post
 
@@ -152,7 +165,18 @@ The response time of the feed and search (NFR-05) is measured by the performance
 
 ### 3.4 UC4 — Report a post, auto-hide and admin review
 
-<!-- TODO: Furkan — measurable criteria AC-4.x for FR-25 – FR-28. -->
+UC4 is accepted when **all** of the following hold:
+
+| ID | Requirement | Acceptance criterion (measurable) |
+|---|---|---|
+| AC-4.1 | FR-25 | A logged-in student reports a visible post with one of the reasons Fraud, Spam, Offensive content, Other and an optional comment (≤ 500 characters): **`201`**. The response contains only `reportId`, `postId`, `reason`, `createdAt` — **no** report count and **no** hidden flag. An unknown reason returns `400`. HTML tags in the comment are not stored. |
+| AC-4.2 | FR-25 | The same student reporting the same post again gets **`409`** "You have already reported this post." (TR UI: "Bu ilanı daha önce şikayet ettiniz."); no second report row is stored. |
+| AC-4.3 | FR-26 | After **3** unique reports the post is still **ACTIVE** and visible to other students; the **4th** unique report changes it to **HIDDEN** at once. |
+| AC-4.4 | FR-26 | A HIDDEN post: another student's detail request returns **`404`**, it is not in feed/search results, and a further report returns **`404`**; its author can still open it (`200`, status HIDDEN). |
+| AC-4.5 | FR-26 | The administrator queue (`GET /api/admin/reports`) lists the hidden post **first** with `alert = true`, `status = HIDDEN`, `openReportCount = 4` and the reports (reason, comment, `reporterAlias`); the UI marks it "Otomatik gizlendi (>3 şikayet)". |
+| AC-4.6 | FR-27, NFR-03, NFR-04 | Admin endpoints return **`403`** to a student and **`401`** without a session. **0** e-mail addresses appear in any report/admin response (regex as in AC-3.8); reporters and authors appear only by alias. Every admin action appears in the audit log (FR-29). |
+| AC-4.7 | FR-27 | **RESTORE** returns `200` with status **ACTIVE**, `openReportCount = 0`, `alert = false`, all reports `reviewed = true`, and the post is visible to students again. **REMOVE** returns **`204`** and the post then returns `404`. |
+| AC-4.8 | FR-28 | Suspending a user returns `200` with status **SUSPENDED**; that user's open session ends **immediately** (`/api/auth/me` → `401`) and login returns **`403`** "Your account is suspended"; unsuspending returns ACTIVE and login works again. |
 
 ---
 
@@ -172,7 +196,31 @@ Each test uses the template below.
 
 ### 4.1 AT-01 — UC1
 
-<!-- TODO: Furkan -->
+| Field | Value |
+|---|---|
+| **ID / Title** | AT-01 — Register with the university e-mail, verify it and log in |
+| **Use case / criteria** | UC1 · AC-1.1 – AC-1.8 (FR-01 – FR-05; NFR-02, NFR-03, NFR-04) |
+| **Type** | API (`curl` through the SPA origin, so the same `/api` path, cookies and CSRF header as the browser) plus manual UI checks in Chrome; automated tests for the two time-based rules |
+| **Tester** | Furkan Yılmaz |
+
+**Preconditions**
+
+1. The system is deployed from `main` on a fresh database (§1.3) with `MAIL_ENABLED=false`, so verification links are read from the backend log (Deployment Plan §3.5.1).
+2. No account with the test addresses exists. `etu.edu.tr` is the only allowed domain.
+
+**Steps**
+
+| # | Actor | Action | Expected result | Criteria |
+|---|---|---|---|---|
+| 1 | Guest | Register `ali@gmail.com`, `a@etu.edu.tr.example.com`, `a@mail.etu.edu.tr` (password `Secret123`), in the UI and via API; then try to log in as `ali@gmail.com`. | Each `400` "A verified university e-mail address is required"; TR text in the UI; login `401` (no account). | AC-1.1 |
+| 2 | Guest | Register `at.author@etu.edu.tr` with `short1A`, `alllowercase1`, `NoDigitsHere`. | `400` each; UI checklist shows the missing rule. | AC-1.2 |
+| 3 | A | Register `at.author@etu.edu.tr` / `Author2026`; register `AT.Author@etu.edu.tr` again; log in. | `201` "Verification e-mail sent…"; second registration `409`; login `403` "Please verify your e-mail address first". | AC-1.2, AC-1.3 |
+| 4 | A | Open an invalid link, then the link from the e-mail (backend log), then the same link again. | `400`; `200` "E-mail verified. You can now log in."; `400`. | AC-1.4 |
+| 5 | A | Log in; call `GET /api/auth/me`. | `200` own profile, status ACTIVE, `Set-Cookie: SESSION=…; HttpOnly; SameSite=Lax`; `/me` `200` with the same alias. | AC-1.5, AC-1.6 |
+| 6 | B | Register, verify and log in as `at.seeker@etu.edu.tr` / `Seeker2026`; open the feed in the UI. | Alias of B differs from A's, matches the alias pattern, contains no part of the e-mail; the header shows only the alias. | AC-1.5 |
+| 7 | C | Register and verify `at.other@etu.edu.tr`; log in 5 times with `Wrong2026x`, then once with the correct `Other2026x` (API and UI). | Attempts 1–4 `401` "Invalid e-mail or password"; 5th `423` "Account locked. Try again in 15 minutes."; correct password `423`; UI shows the TR lock text. | AC-1.7 |
+| 8 | Guest / A | Call `/api/auth/me` and `/api/posts` without a session; as A send logout without the CSRF header, then with it; call `/me` with the old cookie. | `401`, `401`; logout `403` then `204`; `/me` `401`. | AC-1.8 |
+| 9 | Tester | Run `AuthServiceImplTest` (CI, `mvn -B verify`). | `verificationLinkExpiresAfter24Hours` (`410` at +24 h) and `fifthConsecutiveFailureLocksAccountFor15Minutes` (locked at +14 min, unlocked at +15 min) pass. | AC-1.4, AC-1.7 |
 
 ### 4.2 AT-02 — UC2
 
@@ -243,7 +291,34 @@ Each test uses the template below.
 
 ### 4.4 AT-04 — UC4
 
-<!-- TODO: Furkan -->
+| Field | Value |
+|---|---|
+| **ID / Title** | AT-04 — Report a fraudulent post, automatic hiding and administrator review |
+| **Use case / criteria** | UC4 · AC-4.1 – AC-4.8 (FR-25 – FR-28; NFR-03, NFR-04; FR-29 audit log as supporting check) |
+| **Type** | API (`curl` through the SPA origin) plus manual UI checks of `ReportDialog` and `AdminReportsPage` |
+| **Tester** | Furkan Yılmaz |
+
+**Preconditions**
+
+1. AT-01 has been run on the same deployment: A and B are verified and logged in (C stays locked, so it is not used here).
+2. Four more students D, E, F, G (`at.reporter3…6@etu.edu.tr` / `Reporter2026`) are registered, verified and logged in.
+3. The administrator ADM exists (created from `ADMIN_EMAIL`/`ADMIN_PASSWORD`, Deployment Plan §3.5.1).
+4. A has created post P "Found AirPods case" and post P2 "Found calculator" (UC2).
+
+**Steps**
+
+| # | Actor | Action | Expected result | Criteria |
+|---|---|---|---|---|
+| 1 | B | Report P with reason Fraud and comment `Asks for a deposit <b>before</b> returning the item.`; then send an invalid reason. | `201` with only `reportId`, `postId`, `reason`, `createdAt`; invalid reason `400`. | AC-4.1 |
+| 2 | B | Report P again (API, and in the UI through "İlanı Şikayet Et"). | `409` "You have already reported this post."; UI shows "Bu ilanı daha önce şikayet ettiniz." | AC-4.2 |
+| 3 | G, D | Report P (2nd and 3rd unique reports); B opens P. | `201`, `201`; P is `200` with status ACTIVE. | AC-4.3 |
+| 4 | E, B, A, F | E reports P (4th); B opens P and searches `AirPods`; A opens P; F reports P. | E `201`; B `404` and 0 search results; A `200` (HIDDEN); F `404`. | AC-4.3, AC-4.4 |
+| 5 | B | Call `GET /api/admin/reports`. | `403`. | AC-4.6 |
+| 6 | ADM | Log in; open the moderation queue (API and UI). | P first, `status` HIDDEN, `alert` true, `openReportCount` 4, four reports with aliases; the stored comment has no HTML tags; UI badge "Otomatik gizlendi (>3 şikayet)". | AC-4.1, AC-4.5 |
+| 7 | ADM, B | RESTORE P; B opens P; ADM reloads the queue. | `200` ACTIVE, `openReportCount` 0, `alert` false, all reports reviewed; B `200`. | AC-4.7 |
+| 8 | D, ADM, B | D reports P2; ADM REMOVEs P2; B opens P2. | `201`; `204`; `404`. | AC-4.7 |
+| 9 | ADM, A | ADM suspends A (author id from the queue) while A is logged in; A calls `/me` and logs in; ADM unsuspends A; A logs in. | `200` SUSPENDED; A `/me` `401`; login `403` "Your account is suspended"; `200` ACTIVE; login `200`. | AC-4.8 |
+| 10 | ADM, Tester | Read the audit log; search all AT-04 responses (except A's own login profile) for the e-mail regex. | Audit entries RESTORE, REMOVE, SUSPEND, UNSUSPEND with the admin id; **0** e-mail addresses. | AC-4.6 |
 
 ---
 
@@ -251,7 +326,16 @@ Each test uses the template below.
 
 ### AT-01 (UC1)
 
-<!-- TODO: Furkan -->
+| Criterion | Checked in steps | Why these steps prove the criterion |
+|---|---|---|
+| AC-1.1 | 1 | Three rejected domains cover the plain case and the two look-alike cases that a suffix check would wrongly accept; the follow-up login shows that no account was stored. |
+| AC-1.2 | 2, 3 | One request per broken password rule, and a duplicate with different letter case (the e-mail is normalized before the check). |
+| AC-1.3 | 3 | The PENDING state is observed from outside: correct password, but `403` with the verification message. |
+| AC-1.4 | 4, 9 | Valid, reused and unknown links are tried on the running system; the 24-hour limit is checked with a controllable clock, because a real day cannot pass in the test run. |
+| AC-1.5 | 5, 6 | Two aliases are compared with each other, with the pattern and with the e-mail addresses; the UI header is inspected. |
+| AC-1.6 | 5 | The `Set-Cookie` header attributes and the `/me` call with that cookie prove that a server-side session was created. |
+| AC-1.7 | 7, 9 | The exact boundary (4th `401`, 5th `423`) and the correct-password case during the lock are tested live; the 15-minute end of the lock with the clock. |
+| AC-1.8 | 8 | Calls without a session and without the CSRF header, and the old cookie after logout, show that access depends only on the server-side session. |
 
 ### AT-02 (UC2)
 
@@ -286,7 +370,18 @@ Together the steps cover the main flow of UC3 (Design Document §3.4.1, steps 1�
 
 ### AT-04 (UC4)
 
-<!-- TODO: Furkan -->
+| Criterion | Checked in steps | Why these steps prove the criterion |
+|---|---|---|
+| AC-4.1 | 1, 6 | The response fields are compared with the allowed list, and the stored comment is read back in the admin queue. |
+| AC-4.2 | 2 | The duplicate is sent both through the API and through the dialog, so both the rule and the translated message are seen. |
+| AC-4.3 | 3, 4 | The post is checked after the 3rd report (still visible) and after the 4th (hidden), which is exactly the threshold boundary. |
+| AC-4.4 | 4 | Detail, search and a further report by other students, plus the author's own view, cover every way the hidden post could still be reached. |
+| AC-4.5 | 6 | The queue is read by the administrator directly after the 4th report, so the alert must come from the stored data. |
+| AC-4.6 | 5, 10 | A student calls the admin API directly (bypassing the UI); all responses are searched with a regex; the audit log is read. |
+| AC-4.7 | 7, 8 | Both decisions are executed and their effect is checked from a student's point of view, not only in the admin response. |
+| AC-4.8 | 9 | The suspended user's existing session is used after the suspension, which proves that sessions are ended at once, not only new logins blocked. |
+
+Together the steps cover the main flow of UC4 (Design Document §3.5, report → threshold → admin review) and the suspension flow (§3.5.3).
 
 ---
 
@@ -299,8 +394,8 @@ R = Responsible (wrote the section), C = Contributed / reviewed.
 | Document structure, template and pass/fail rules (§1, §4 template) | | R | | |
 | Contributors list and Table of Contents | | | | |
 | 2 Traceability (structure and UC3 row) | | R | | |
-| 2 Traceability (UC1, UC2, UC4 rows) | | | C | |
-| 3.1 / 4.1 / 5 UC1 criteria and AT-01 | | | | |
+| 2 Traceability (UC1, UC2, UC4 rows) | R | | C | |
+| 3.1 / 4.1 / 5 UC1 criteria and AT-01 | R | | | |
 | 3.2 / 4.2 / 5 UC2 criteria and AT-02 | | | R | |
 | 3.3 / 4.3 / 5 UC3 criteria and AT-03 | | R | | |
-| 3.4 / 4.4 / 5 UC4 criteria and AT-04 | | | | |
+| 3.4 / 4.4 / 5 UC4 criteria and AT-04 | R | | | |
