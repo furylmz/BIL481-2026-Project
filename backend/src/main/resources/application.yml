@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   application:
     name: unihelp-backend
   datasource:
@@ -38,6 +42,8 @@ unihelp:
     # Base64-encoded 256-bit AES key for message encryption at rest (NFR-02).
     # Never commit a real key; generate one with: openssl rand -base64 32
     encryption-key: ${MESSAGE_ENCRYPTION_KEY:}
+  posts:
+    image-directory: ${POST_IMAGE_DIRECTORY:./data/post-images}
   auth:
     # Initial content of the allowed_domains table (FR-01); exact match, comma separated.
     allowed-domains: ${ALLOWED_EMAIL_DOMAINS:etu.edu.tr}

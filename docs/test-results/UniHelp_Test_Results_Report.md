@@ -59,7 +59,7 @@ Result values: **Pass** (all steps pass), **Fail** (at least one step fails), **
 | Test | Scenario | Criteria | Result | Main issue |
 |---|---|---|---|---|
 | AT-01 | UC1 — Register, verify & log in | AC-1.x | <!-- TODO: Furkan --> | |
-| AT-02 | UC2 — Create and manage a post | AC-2.x | <!-- TODO: Enis --> | |
+| AT-02 | UC2 — Create and manage a post | AC-2.1–AC-2.9 | **Fail (blocked)** for full demo; automated module checks pass | UC1 login remains 501; no trusted production principal/session can be issued yet |
 | AT-03 | UC3 — Search the feed and contact the author | AC-3.1 – AC-3.10 | **Fail (blocked)** in the run of 29-11-2026 13:17 UTC | Login (UC1) and post endpoints (UC2) not yet available; messaging rules pass in automated tests |
 | AT-04 | UC4 — Report, auto-hide, admin review | AC-4.x | <!-- TODO: Furkan --> | |
 
@@ -73,7 +73,28 @@ Result values: **Pass** (all steps pass), **Fail** (at least one step fails), **
 
 ### 2.2 AT-02 — UC2
 
-<!-- TODO: Enis — result per step, issues encountered. -->
+**Enis run — 29-11-2026**, code snapshot `ba05d0f`, based on main `fe58d30`. This is a local Java 25 / Maven run with H2 (PostgreSQL mode) and private test files; the code targets Java 21. No Docker/browser or production PostgreSQL run is claimed.
+
+**Full-demo AT-02 result: Fail (blocked).** The unmocked diagnostic (`PostDemoReadinessTest`) observed `POST /api/auth/login` → 501 (auth stub) and unauthenticated `GET /api/posts` → 401. Real UC1 login/session preconditions cannot be satisfied, so a passing full UI scenario cannot be reported.
+
+| AT-02 steps | Actual module evidence | Result / remaining acceptance work |
+|---|---|---|
+| Precondition: A/B log in through UC1 | Unmocked login returns 501; post guest read returns 401 | **Blocked**; implement/merge UC1 |
+| 1–2 Create/field bounds | Real post MVC/service/H2; 201/400 and stored field/row-count assertions | Automated support **Pass**; UI flow blocked |
+| 3–4 Images/detail/privacy | Actual PNG/JPEG and exact 5 MB accepted; oversized/forged/mismatched/duplicate files rejected; private image GET and alias-only JSON asserted | Automated support **Pass**; browser rendering not run |
+| 5 Non-author mutations | PUT/DELETE/resolve each 403; post timestamps/text/state and image bytes unchanged | Automated support **Pass** (TC-03) |
+| 6 Author update/replacement | 200 and one retained/replaced image; old file removed after commit | Automated support **Pass** |
+| 7 Sanitization | All three text fields encoded before persistence | Persistence/API **Pass**; browser execution check **Blocked** |
+| 8 Resolve/idempotence | RESOLVED persisted, repeat resolve 200, default feed excludes post | Automated support **Pass** |
+| 9 Browser badge / messaging 409 | Efe's messaging implementation and real auth not yet on the tested main | **Blocked**, rerun with UC1/UC3 |
+| 10–11 Visibility/access | HIDDEN/ARCHIVED other-user detail 404, author detail 200; guest/forged header 401 and suspended account 403 | Automated support **Pass** with principal/account fixtures |
+| 12 Deletion | Image and conversation/message/report records removed; no post remains | Automated support **Pass** |
+
+**Automated suite:** 26 tests, 0 failures, 0 errors, 0 skipped. Fourteen new `PostAcceptanceIntegrationTest` cases use real post/admin services, H2 and filesystem, but mock AuthService's alias/suspension operations and inject test servlet principals. One unmocked guest/readiness diagnostic checks the real current integration boundary. Eleven existing tests and one diagnostic complete the 26-case suite. See [`logs/AT-02-test-summary.txt`](logs/AT-02-test-summary.txt) for exact classes/cases and [`logs/AT-02-maven-verify.txt`](logs/AT-02-maven-verify.txt) for observed outputs.
+
+Admin supporting checks also pass: student denied, admin queue/restore marks reports reviewed, removal deletes the post, audit records produced. Suspension is tested only as an AuthService delegation; actual session invalidation/login rejection still depends on Furkan.
+
+JaCoCo: post package 196/207 lines (94.7%), admin package 62/64 (96.9%) in this run. Coverage includes fixtures exercised by supporting checks; it is not proof of full end-to-end acceptance.
 
 ### 2.3 AT-03 — UC3
 
@@ -126,7 +147,15 @@ Coverage: `MessageServiceImpl` 100 % of lines (82/82), `message` package 96.2 % 
 
 ### 3.2 AT-02
 
-<!-- TODO: Enis -->
+The post implementation is no longer a PA-2 stub. The automated evidence demonstrates real post storage/mutations, validation, text encoding, image handling, search and access-control decisions. API identity and alias fixtures isolate Enis's business rules from the incomplete UC1 implementation; they must not be mistaken for real browser login or proof of session/CSRF protection.
+
+Two defects found during development were corrected and regression-tested: negative-page method validation initially propagated a server exception (now 400 Problem Details), and duplicate multipart images initially selected only the first image (now a list is validated and multiple parts return 400). Failed image-bearing transactions remove the newly written file, while failed replacements retain the original file.
+
+Remaining blockers: merge real UC1, agree its principal representation with `CurrentActor`, implement alias lookup and suspension/session invalidation, and merge Efe's messaging branch. Then deploy the integrated build with PostgreSQL plus persistent image volume and repeat every AT-02 browser/API step, including XSS execution, resolved-post messaging, CSRF and image persistence across restart. Replace this blocked result only after recording that real run. No NFR-05/11 load or live PostgreSQL performance result was measured here.
+
+**Post-merge regression run — 29-11-2026 16:43 Europe/Istanbul.** Integrated main `f5f1e5d` (Efe messaging and PA-3 documents) with Enis's branch. Maven verify: **50 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS**. The initial 26-case run above remains historical evidence for `ba05d0f`.
+
+The merge preserved both the message encryption key and the post-image directory/volume. Duplicate YAML mappings introduced by automatic merging were consolidated. Post/admin callers now depend on `PostService` rather than its concrete implementation, so Efe's interface-based messaging integration fixtures can substitute the service correctly. No messaging test was disabled or weakened. Full UI/session acceptance is still blocked by the unimplemented UC1 boundary. Raw output: [`logs/AT-02-merged-main-verify.txt`](logs/AT-02-merged-main-verify.txt).
 
 ### 3.3 AT-03
 
@@ -179,7 +208,9 @@ HTTP/1.1 400
 {"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/api/conversations/1/messages"}
 ```
 
-<!-- TODO: Furkan, Enis — add the logs/screenshots of AT-01, AT-02 and AT-04 to docs/test-results/logs/. -->
+Enis evidence: [`logs/AT-02-test-summary.txt`](logs/AT-02-test-summary.txt), [`logs/AT-02-maven-verify.txt`](logs/AT-02-maven-verify.txt). The latter includes the unmocked 501 login/401 guest observations. No screenshot is fabricated for a blocked UI run.
+
+<!-- TODO: Furkan — add logs/screenshots of AT-01 and AT-04. -->
 
 ---
 
@@ -192,7 +223,9 @@ R = Responsible (ran the test / wrote the section), C = Contributed / reviewed.
 | Document structure, §1 test run information and summary | | R | | |
 | Contributors list and Table of Contents | | | | |
 | AT-01 run, results and analysis | | | | |
-| AT-02 run, results and analysis | | | | |
+| AT-02 run, results and analysis | | | R | |
 | AT-03 run, results and analysis | | R | | |
 | AT-04 run, results and analysis | | | | |
 | 4 Logs and Outputs (AT-03 and deployment logs) | | R | | |
+
+| AT-02 automated evidence and integration blockers | | | R | |

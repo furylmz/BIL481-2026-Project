@@ -60,6 +60,8 @@ public class Report {
         this.createdAt = Instant.now();
     }
 
+    public void markReviewed() { this.reviewed = true; }
+
     public Long getId() { return id; }
     public Long getPostId() { return postId; }
     public Long getReporterId() { return reporterId; }

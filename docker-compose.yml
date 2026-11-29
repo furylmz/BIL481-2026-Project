@@ -21,7 +21,7 @@ services:
       DB_URL: jdbc:postgresql://db:5432/unihelp
       DB_USERNAME: unihelp
       DB_PASSWORD: unihelp
-      # AES-256 key for message encryption at rest (NFR-02). Set it in .env (see .env.example).
+      POST_IMAGE_DIRECTORY: /app/data/post-images
       MESSAGE_ENCRYPTION_KEY: "${MESSAGE_ENCRYPTION_KEY:?Set MESSAGE_ENCRYPTION_KEY in .env (openssl rand -base64 32)}"
       # UC1 authentication (FR-01, FR-03) and the optional demo administrator (UC4). See .env.example.
       ALLOWED_EMAIL_DOMAINS: "${ALLOWED_EMAIL_DOMAINS:-etu.edu.tr}"
@@ -36,6 +36,8 @@ services:
       SMTP_PORT: "${SMTP_PORT:-587}"
       SMTP_USERNAME: "${SMTP_USERNAME:-}"
       SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+    volumes:
+      - post-images:/app/data/post-images
     ports:
       - "8080:8080"
     depends_on:
@@ -50,4 +52,5 @@ services:
       - backend
 
 volumes:
+  post-images:
   db-data:

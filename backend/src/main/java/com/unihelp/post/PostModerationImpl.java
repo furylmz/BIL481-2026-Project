@@ -20,7 +20,7 @@ public class PostModerationImpl implements PostModeration {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public PostSummary lockForModeration(Long postId) {
-        return postRepository.findByIdForUpdate(postId)
+        return postRepository.findLockedById(postId)
                 .map(post -> new PostSummary(post.getId(), post.getAuthorId(), post.getTitle(), post.getStatus()))
                 .orElse(null);
     }
@@ -28,7 +28,7 @@ public class PostModerationImpl implements PostModeration {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void hide(Long postId) {
-        Post post = postRepository.findByIdForUpdate(postId)
+        Post post = postRepository.findLockedById(postId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found"));
         post.hide();
     }

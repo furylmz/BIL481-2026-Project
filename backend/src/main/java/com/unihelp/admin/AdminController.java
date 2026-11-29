@@ -4,9 +4,6 @@ import com.unihelp.admin.dto.AccountStatusDto;
 import com.unihelp.admin.dto.ModeratePostRequest;
 import com.unihelp.admin.dto.ReportedPostDto;
 import com.unihelp.admin.dto.SuspensionRequest;
-import com.unihelp.auth.Role;
-import com.unihelp.auth.security.AuthenticatedUser;
-import com.unihelp.auth.security.CurrentUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import org.springframework.data.domain.Page;
@@ -24,16 +21,23 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * ADMIN-only REST contract for UC4 (Design Document §2.3.4); PA-2 stubs only.
+ * ADMIN-only REST contract for UC4 (Design Document §2.3.4); PA-3 implementation.
  * Spring Security restricts /api/admin/** to ROLE_ADMIN (SecurityConfig, T3.1).
  */
 @RestController
 @RequestMapping("/api/admin")
 @Validated
 public class AdminController {
-    private final AdminService adminService;
+    private final AdminServiceImpl adminService;
+    private final com.unihelp.common.CurrentActor actor;
 
-    public AdminController(AdminService adminService) { this.adminService = adminService; }
+    public AdminController(AdminServiceImpl adminService, com.unihelp.common.CurrentActor actor) { this.adminService = adminService; this.actor = actor; }
+
+    @GetMapping("/audit-log")
+    public Page<AdminServiceImpl.AuditRecord> auditLog(@RequestParam(value = "page", defaultValue = "0") @Min(0) int page) {
+        currentAdminId();
+        return adminService.auditLog(PageRequest.of(page, 20));
+    }
 
     @GetMapping("/reports")
     public Page<ReportedPostDto> listReports(@RequestParam(value = "page", defaultValue = "0") @Min(0) int page) {
@@ -60,10 +64,6 @@ public class AdminController {
      * SecurityConfig already limits /api/admin/** to ROLE_ADMIN; the role is checked again here.
      */
     private Long currentAdminId() {
-        AuthenticatedUser admin = CurrentUser.require();
-        if (admin.role() != Role.ADMIN) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Administrator role required");
-        }
-        return admin.id();
+        return actor.adminId();
     }
 }

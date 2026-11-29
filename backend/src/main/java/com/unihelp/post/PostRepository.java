@@ -10,9 +10,11 @@ import org.springframework.data.repository.query.Param;
 
 /** Criteria are composed as bound JPA specifications, with a fixed 20-row page. */
 public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificationExecutor<Post> {
-
-    /** Row lock for moderation (UC4): report counting and hiding run one after another per post. */
+    /**
+     * Row lock ({@code SELECT … FOR UPDATE}) for mutations and moderation: post updates, admin
+     * review and report counting/hiding (UC4) run one after another per post.
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Post p where p.id = :id")
-    Optional<Post> findByIdForUpdate(@Param("id") Long id);
+    Optional<Post> findLockedById(@Param("id") Long id);
 }

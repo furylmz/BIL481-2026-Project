@@ -101,7 +101,7 @@ Requirements → design → implementation → acceptance criteria → acceptanc
 | Use case | Requirements | Design (Design Document) | Implementation | Acceptance criteria | Acceptance test | Automated tests |
 |---|---|---|---|---|---|---|
 | UC1 | FR-01 – FR-05 | §3.2, §2.3.1 | `com.unihelp.auth`, frontend `RegisterPage`, `LoginPage` | <!-- TODO: Furkan --> | AT-01 | <!-- TODO: Furkan --> |
-| UC2 | FR-09 – FR-13 | §3.3, §2.3.2 | `com.unihelp.post`, frontend `PostFormPage`, `PostDetailPage` | <!-- TODO: Enis --> | AT-02 | <!-- TODO: Enis --> |
+| UC2 | FR-09 – FR-13 | §3.3, §2.3.2 | `com.unihelp.post`, frontend `PostFormPage`, `PostDetailPage` | AC-2.1–AC-2.9 | AT-02 | `PostAcceptanceIntegrationTest`, `PostPersistenceTest`; unmocked guest/readiness diagnostic in `PostDemoReadinessTest` |
 | UC3 | FR-14 – FR-17, FR-19, FR-20; NFR-02, NFR-04 | §3.4, §2.3.2, §2.3.3 | `com.unihelp.post` (feed, search, detail), `com.unihelp.message`; frontend `FeedPage`, `PostDetailPage`, `ConversationPage` | AC-3.1 – AC-3.10 | AT-03 | `MessageServiceImplTest`, `MessagingPrivacyIntegrationTest` (TC-04), `AesGcmMessageEncryptorTest`, `MessageApiErrorFormatTest`, `MessageDtoPrivacyTest`; TC-06 (search) |
 | UC4 | FR-25 – FR-28 | §3.5, §2.3.4 | `com.unihelp.report`, `com.unihelp.admin`, frontend `ReportDialog`, `AdminReportsPage` | <!-- TODO: Furkan --> | AT-04 | <!-- TODO: Furkan --> |
 
@@ -115,7 +115,21 @@ Requirements → design → implementation → acceptance criteria → acceptanc
 
 ### 3.2 UC2 — Create and manage a post
 
-<!-- TODO: Enis — measurable criteria AC-2.x for FR-09 – FR-13. -->
+UC2 requires every criterion below. These are acceptance targets; automated API evidence and full-demo status are distinguished in the Test Results Report.
+
+| ID | Requirement | Measurable acceptance criterion |
+|---|---|---|
+| AC-2.1 | FR-09 | A verified active student creates a post with a valid category/subtype pair; HTTP 201, one persisted ACTIVE post attributed to the authenticated account. LOST_FOUND permits LOST/FOUND; STUDENT_COOPERATION permits BOOK/ROOMMATE/OTHER. |
+| AC-2.2 | FR-09 | Title 5–100 characters, description ≤2,000, optional location; title 4/101 and description 2,001 or invalid category/subtype return 400 with no new row. Title 5/100 and description 2,000 are accepted. Encoded stored values must also fit the column limits. |
+| AC-2.3 | FR-10 | At most one actual JPEG/PNG, ≤5,000,000 input bytes, is accepted and retrievable from authenticated detail. Duplicate image parts, forged files, incorrect MIME/type and unsupported types return 400; >5,000,000 bytes returns 413, without creating a post/image. |
+| AC-2.4 | FR-11 | The author edits and deletes their post: PUT 200 and DELETE 204. Updating without an image retains it; replacement leaves exactly one image row and removes the old file after commit. Deletion removes image, conversations/messages and reports. |
+| AC-2.5 | FR-11 | Another student receives 403 for PUT and DELETE (also resolve); title, author, status, timestamps, image reference/file and dependent rows remain unchanged. |
+| AC-2.6 | FR-12 | Author resolve returns 200 and RESOLVED; repeated resolve is idempotent. The post disappears from default ACTIVE feed; UI shows a Resolved badge and no send option. Messaging must reject new messages with 409 (verified by UC3 after Efe's implementation is merged). |
+| AC-2.7 | FR-13, NFR-03 | Title, description and location are HTML-encoded before persistence; script/image-event payloads are stored as text, never executable markup. The SPA renders text without HTML interpretation; browser execution checks must confirm no script runs. |
+| AC-2.8 | FR-04, FR-20, NFR-04 | Post card/detail API responses expose only authorAlias for the author: no authorId, e-mail or User object. Hidden/archived posts are not exposed to another student's detail request (404). |
+| AC-2.9 | FR-11, NFR-03 | Guests receive 401; forged identity headers do not authenticate; inactive/suspended accounts receive 403. Identity comes only from the trusted principal established by UC1, not from form data. |
+
+Supporting UC3 checks cover literal case-insensitive title/description search, all filters, inclusive timestamps, newest-first ordering and fixed 20-row pages. These do not replace the k6 latency test (NFR-05/11).
 
 ### 3.3 UC3 — Search the feed and contact the author anonymously
 
@@ -162,7 +176,29 @@ Each test uses the template below.
 
 ### 4.2 AT-02 — UC2
 
-<!-- TODO: Enis -->
+| Field | Value |
+|---|---|
+| **ID / Title** | AT-02 — Create and manage a lost-item post |
+| **Use case / criteria** | UC2, AC-2.1–AC-2.9 (FR-09–FR-13; relevant privacy/access controls) |
+| **Preconditions** | Full demo deployed from the integrated build; A and B registered/verified/logged in through UC1; separate sessions and valid CSRF tokens; empty test database and private image storage. Prepare a valid PNG, JPEG, exact 5 MB PNG, 5 MB + 1 byte file, forged PNG and GIF. |
+| **Type / Tester** | Browser end-to-end plus API/database/file assertions; Enis Talha Öztepe. Automated support uses MockMvc, real post service, H2 and real filesystem; auth principal/alias fixtures are explicitly substituted there. |
+
+| Step | Action | Expected result | Criteria |
+|---|---|---|---|
+| 1 | As A, create LOST_FOUND/LOST, title `Lost blue umbrella`, description `Left near the library entrance.`, location `Library`, optional PNG. | 201, ACTIVE row, correct fields and author alias. | AC-2.1, AC-2.3, AC-2.8 |
+| 2 | Test title 4/101 and 5/100, description 2,000/2,001, and LOST_FOUND/BOOK. | Valid boundaries accepted; invalid requests 400, row count unchanged. | AC-2.2 |
+| 3 | Try a JPEG, forged PNG, GIF, MIME mismatch, exact 5 MB PNG and >5 MB; send two image parts in one request. | Valid JPEG/PNG ≤5 MB accepted; others 400/413; no row/file leak. | AC-2.3 |
+| 4 | Open post detail as B; inspect JSON and image response. | Full description/location, correct image, author alias, no author account/contact fields. | AC-2.3, AC-2.8 |
+| 5 | Snapshot rows and image bytes; as B attempt PUT with changed title/new image, DELETE and resolve. | Each returns 403; all original data/files unchanged. | AC-2.5 |
+| 6 | As A, update text without an image, then replace image with JPEG. | 200; first update retains image; replacement has one image row and deletes old file after commit. | AC-2.4 |
+| 7 | Submit script/event payloads in all text fields; inspect stored rows and open detail in browser. | Encoded at rest; no executable markup or script execution. | AC-2.7 |
+| 8 | As A, resolve; repeat resolve. | 200, RESOLVED; repeated request returns same state. | AC-2.6 |
+| 9 | Open default feed and Resolved detail as B; attempt a new conversation/message. | Not in default feed; Resolved badge and no send option; messaging API 409. | AC-2.6 |
+| 10 | Set a separate fixture post HIDDEN then ARCHIVED and request its detail as B/A. | B gets 404; A can read own detail; neither state leaks into public feed/search. | AC-2.8 |
+| 11 | As guest, call posts with/without a forged X-User-Id header; use a suspended fixture principal. | 401 for guest/header; 403 for inactive/suspended account. | AC-2.9 |
+| 12 | As A delete a post with one image, report and conversation/message fixtures. | 204; post and related data/files gone. | AC-2.4 |
+
+**Execution record:** see Test Results Report §2.2. The automated test uses trusted servlet-principal fixtures and mocked AuthService alias lookups, not real login/session issuance. Steps needing UC1, a browser or integrated messaging cannot be accepted solely on that evidence.
 
 ### 4.3 AT-03 — UC3: Find a lost item and contact its author anonymously
 
@@ -219,7 +255,17 @@ Each test uses the template below.
 
 ### AT-02 (UC2)
 
-<!-- TODO: Enis -->
+| Criterion | Steps | Evidence / limit |
+|---|---|---|
+| AC-2.1 | 1 | Real controller → service → persistence creates ACTIVE post with principal-derived author. |
+| AC-2.2 | 2 | Boundary input tests and database row counts; service also validates direct module callers. |
+| AC-2.3 | 1, 3, 4 | Actual image bytes decoded/re-encoded, byte limit/duplicate parts checked, authenticated retrieval tested. |
+| AC-2.4 | 6, 12 | Row/file state checked after update, replacement and committed deletion. |
+| AC-2.5 | 5 | HTTP 403 and unchanged database/image snapshots prove server-side owner enforcement. |
+| AC-2.6 | 8, 9 | Post status/idempotence/feed exclusion automated; real browser and messaging 409 require integrated UC1/UC3. |
+| AC-2.7 | 7 | Persistence is inspected for encoded text; browser execution still needs the full demo run. |
+| AC-2.8 | 4, 10 | Serialized responses and visibility rules checked at the API boundary. |
+| AC-2.9 | 11 | Missing/forged/suspended principal cases checked; real session creation/CSRF belong to UC1. |
 
 ### AT-03 (UC3)
 
@@ -253,8 +299,8 @@ R = Responsible (wrote the section), C = Contributed / reviewed.
 | Document structure, template and pass/fail rules (§1, §4 template) | | R | | |
 | Contributors list and Table of Contents | | | | |
 | 2 Traceability (structure and UC3 row) | | R | | |
-| 2 Traceability (UC1, UC2, UC4 rows) | | | | |
+| 2 Traceability (UC1, UC2, UC4 rows) | | | C | |
 | 3.1 / 4.1 / 5 UC1 criteria and AT-01 | | | | |
-| 3.2 / 4.2 / 5 UC2 criteria and AT-02 | | | | |
+| 3.2 / 4.2 / 5 UC2 criteria and AT-02 | | | R | |
 | 3.3 / 4.3 / 5 UC3 criteria and AT-03 | | R | | |
 | 3.4 / 4.4 / 5 UC4 criteria and AT-04 | | | | |

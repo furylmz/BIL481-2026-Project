@@ -85,6 +85,22 @@ public class Post {
         this.status = PostStatus.HIDDEN;
     }
 
+    /** Called only after service ownership and validation checks. */
+    public void edit(PostCategory category, PostSubtype subtype, String title, String description, String location) {
+        this.category = category;
+        this.subtype = subtype;
+        this.title = title;
+        this.description = description;
+        this.locationText = location;
+        this.updatedAt = Instant.now();
+    }
+
+    public void changeStatus(PostStatus status) {
+        this.status = status;
+        this.updatedAt = Instant.now();
+        this.archivedAt = status == PostStatus.ARCHIVED ? updatedAt : null;
+    }
+
     public Long getId() { return id; }
     public Long getAuthorId() { return authorId; }
     public PostCategory getCategory() { return category; }
