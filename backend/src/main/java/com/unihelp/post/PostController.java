@@ -1,5 +1,6 @@
 package com.unihelp.post;
 
+import com.unihelp.auth.security.CurrentUser;
 import com.unihelp.post.dto.PostCardDto;
 import com.unihelp.post.dto.PostDetailDto;
 import com.unihelp.post.dto.PostSearchCriteria;
@@ -26,7 +27,6 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 /** REST contract for UC2 and the feed/search part of UC3; PA-2 stubs only. */
 @RestController
@@ -76,13 +76,13 @@ public class PostController {
             @RequestParam(value = "to", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
             @RequestParam(value = "page", defaultValue = "0") @Min(0) int page) {
-        currentUserId(); // Replace with the auth boundary in Sprint 1; no anonymous reads.
+        currentUserId(); // No anonymous reads: the feed requires a logged-in student.
         return postService.search(new PostSearchCriteria(keyword, category, subtype, status, from, to),
                 PageRequest.of(page, 20, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
     }
 
-    /** No caller-supplied author id is accepted; Furkan integrates the authenticated principal. */
+    /** No caller-supplied author id is accepted; the id comes from the authenticated session (UC1). */
     private Long currentUserId() {
-        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Authentication integration pending (T3.1)");
+        return CurrentUser.requireId();
     }
 }

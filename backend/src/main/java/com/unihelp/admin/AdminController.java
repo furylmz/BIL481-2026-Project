@@ -4,6 +4,9 @@ import com.unihelp.admin.dto.AccountStatusDto;
 import com.unihelp.admin.dto.ModeratePostRequest;
 import com.unihelp.admin.dto.ReportedPostDto;
 import com.unihelp.admin.dto.SuspensionRequest;
+import com.unihelp.auth.Role;
+import com.unihelp.auth.security.AuthenticatedUser;
+import com.unihelp.auth.security.CurrentUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import org.springframework.data.domain.Page;
@@ -22,7 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * ADMIN-only REST contract for UC4 (Design Document §2.3.4); PA-2 stubs only.
- * Spring Security restricts /api/admin/** to ROLE_ADMIN in T3.1.
+ * Spring Security restricts /api/admin/** to ROLE_ADMIN (SecurityConfig, T3.1).
  */
 @RestController
 @RequestMapping("/api/admin")
@@ -52,8 +55,15 @@ public class AdminController {
         return adminService.setSuspension(userId, request.suspended(), currentAdminId());
     }
 
-    /** The acting administrator comes from the security context, never from the body. */
+    /**
+     * The acting administrator comes from the security context, never from the body.
+     * SecurityConfig already limits /api/admin/** to ROLE_ADMIN; the role is checked again here.
+     */
     private Long currentAdminId() {
-        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Authentication integration pending (T3.1)");
+        AuthenticatedUser admin = CurrentUser.require();
+        if (admin.role() != Role.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Administrator role required");
+        }
+        return admin.id();
     }
 }

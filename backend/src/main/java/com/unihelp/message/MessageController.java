@@ -1,5 +1,6 @@
 package com.unihelp.message;
 
+import com.unihelp.auth.security.CurrentUser;
 import com.unihelp.message.dto.ConversationDto;
 import com.unihelp.message.dto.ConversationSummaryDto;
 import com.unihelp.message.dto.MessageDto;
@@ -15,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
  * REST endpoints of the messaging module (UC3). Request bodies are validated here;
@@ -59,11 +59,8 @@ public class MessageController {
         return messageService.sendMessage(conversationId, currentUserId(), request);
     }
 
-    /**
-     * The authenticated user's id. It is read from the security context once the auth module (UC1)
-     * provides it; until then the endpoints answer 501 like the other modules.
-     */
+    /** The authenticated user's id from the session (UC1); never taken from the request. */
     private Long currentUserId() {
-        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Authentication integration pending (T3.1)");
+        return CurrentUser.requireId();
     }
 }
