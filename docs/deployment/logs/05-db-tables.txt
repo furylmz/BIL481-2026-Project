@@ -1,0 +1,11 @@
+            List of relations
+ Schema |     Name      | Type  |  Owner  
+--------+---------------+-------+---------
+ public | conversations | table | unihelp
+ public | messages      | table | unihelp
+ public | post_images   | table | unihelp
+ public | posts         | table | unihelp
+ public | reports       | table | unihelp
+ public | users         | table | unihelp
+(6 rows)
+
