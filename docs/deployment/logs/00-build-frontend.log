@@ -1,0 +1,13 @@
+
+> unihelp-frontend@0.1.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 486 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   2.18 kB │ gzip:   1.02 kB
+dist/assets/index-YguSQn1R.css   44.99 kB │ gzip:   8.70 kB
+dist/assets/index-C4AkgO9a.js   459.98 kB │ gzip: 146.83 kB
+✓ built in 1.48s

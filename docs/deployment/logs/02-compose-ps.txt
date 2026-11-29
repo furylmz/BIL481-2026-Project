@@ -1,4 +1,4 @@
-NAME                    IMAGE                 COMMAND                  SERVICE    CREATED          STATUS                    PORTS
-deploytest-backend-1    deploytest-backend    "java -jar app.jar"      backend    13 seconds ago   Up 6 seconds              0.0.0.0:8080->8080/tcp
-deploytest-db-1         postgres:16           "docker-entrypoint.s…"   db         13 seconds ago   Up 12 seconds (healthy)   0.0.0.0:5432->5432/tcp
-deploytest-frontend-1   deploytest-frontend   "/docker-entrypoint.…"   frontend   13 seconds ago   Up 6 seconds              0.0.0.0:8081->80/tcp
+NAME                IMAGE             COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+final2-backend-1    final2-backend    "java -jar app.jar"      backend    47 seconds ago   Up 40 seconds             0.0.0.0:8080->8080/tcp
+final2-db-1         postgres:16       "docker-entrypoint.s…"   db         47 seconds ago   Up 45 seconds (healthy)   0.0.0.0:5432->5432/tcp
+final2-frontend-1   final2-frontend   "/docker-entrypoint.…"   frontend   46 seconds ago   Up 40 seconds             0.0.0.0:8081->80/tcp
