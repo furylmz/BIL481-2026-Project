@@ -5,19 +5,27 @@
 | **Course** | BIL 481 Software Engineering — Project Assignment 3 |
 | **Project** | UniHelp — Campus Helping Platform |
 | **Document** | Test Results Report |
-| **Version** | 0.1 (draft) |
+| **Version** | 1.0 (Final) |
 | **Due date** | 29-11-2026 |
 
 ## Contributors
 
-<!-- TODO: Taha — finalize the contributors list and Table of Contents (as in PA-2). -->
-
 | Name | Role | GitHub | Sections Written |
 |---|---|---|---|
-| Furkan Yılmaz | Project Manager, Backend Developer (Authentication, Security, Reporting, Notifications) | `@furylmz` | AT-01 and AT-04 results and analysis |
-| Efe Deniz Kahvecioğlu | QA / Test Lead, DevOps Engineer, Backend Developer (Messaging, Data Lifecycle) | `@efed3n1z` | §1.1, §1.2, AT-03 results and analysis, §4 |
-| Enis Talha Öztepe | Software Architect, Backend Developer (Posts, Search, Admin, Database) | `@enisoztepe` | AT-02 results and analysis |
-| Muhammed Taha Kaya | Requirements Analyst, UI/UX Designer, Frontend Developer | `@mt-kaya` | ToC & final review |
+| Furkan Yılmaz | Project Manager, Backend Developer (Authentication, Security, Reporting, Notifications) | `@furylmz` | §§2.1, 2.4, 3.1, 3.4, 4 (AT-01/AT-04 logs) |
+| Efe Deniz Kahvecioğlu | QA / Test Lead, DevOps Engineer, Backend Developer (Messaging, Data Lifecycle) | `@efed3n1z` | §§1.1, 1.2, 2.3, 3.3, 4 (AT-03 & deployment logs) |
+| Enis Talha Öztepe | Software Architect, Backend Developer (Posts, Search, Admin, Database) | `@enisoztepe` | §§2.2, 3.2, 4 (AT-02 logs) |
+| Muhammed Taha Kaya | Requirements Analyst, UI/UX Designer, Frontend Developer | `@m-tkaya` | §§2.5, 3.3 (FR-21 resolution), 3.5, 4 (frontend log), Change Record, Contributors, ToC, Task Matrix & final PDF export |
+
+## Change Record
+
+| Version | Date | Updated Section | Description of Changes | Updated By |
+|---|---|---|---|---|
+| 0.1 | 29-11-2026 | §§1, 2.3, 3.3, 4 | Initial report structure and AT-03 Run 1 (blocked) results and logs (PR #8) | Efe Deniz Kahvecioğlu |
+| 0.2 | 29-11-2026 | §§1.2, 2.2, 3.2, 4 | Added AT-02 Run 1 module results and Run 2 real HTTP session verification (76/76 backend tests; PR #9, PR #13) | Enis Talha Öztepe |
+| 0.3 | 29-11-2026 | §§1.1, 1.2, 2.3, 3.3, 4 | Added AT-03 Run 2 end-to-end Pass (16/16 steps) on Docker deployment with screenshots and logs (PR #11) | Efe Deniz Kahvecioğlu |
+| 0.4 | 29-11-2026 | §§1.1, 1.2, 2.1, 2.4, 3.1, 3.4, 4 | Added AT-01 (9/9 Pass) and AT-04 (10/10 Pass) Docker runs, defect D1 analysis, DB state, and UI screenshots (PR #15) | Furkan Yılmaz |
+| 1.0 | 29-11-2026 | Header, Contributors, §§1.1–1.2, 2.5, 3.3, 3.5, 4, Task Matrix | Added §2.5 Frontend & NFR verification (27/27 Vitest + Lighthouse 100/100), §3.3 FR-21 fix resolution, §3.5 V&V & unified defect table, fixed Task Matrix split row, added Change Record, and exported PDF | Muhammed Taha Kaya |
 
 ## Table of Contents
 
@@ -29,11 +37,13 @@
    2. [AT-02 — UC2](#22-at-02--uc2)
    3. [AT-03 — UC3](#23-at-03--uc3)
    4. [AT-04 — UC4](#24-at-04--uc4)
+   5. [Frontend Automated & NFR Verification (T4.5)](#25-frontend-automated--nfr-verification-t45)
 3. [Test Results Analysis](#3-test-results-analysis)
    1. [AT-01](#31-at-01)
    2. [AT-02](#32-at-02)
    3. [AT-03](#33-at-03)
    4. [AT-04](#34-at-04)
+   5. [Verification vs. Validation & Identified/Resolved Defects](#35-verification-vs-validation--identifiedresolved-defects)
 4. [Logs and Outputs](#4-logs-and-outputs)
 5. [Task Matrix](#task-matrix)
 
@@ -47,10 +57,10 @@
 |---|---|
 | Tests | AT-01 – AT-04 as defined in the Acceptance Tests and Acceptance Criteria document |
 | System under test | Docker Compose deployment (Deployment Plan §2) |
-| Build | AT-03 run 2: `main` at `1b3e88a` (after PR #10, all four modules merged); AT-01 and AT-04: `main` at `ce92d1b` plus the UC1 fix `1945a7a` (branch `docs/furkan-pa3`); other tests: see their sections |
-| Date of the final run | AT-03 run 2: 29-11-2026 14:28 UTC (17:28 Türkiye time); AT-01 and AT-04: 29-11-2026 15:07 UTC (18:07 Türkiye time) |
-| Browser | Chrome (desktop, 1280 × 800) |
-| Testers | Each scenario is tested by its owner: AT-01 and AT-04 Furkan, AT-02 Enis, AT-03 Efe |
+| Build | AT-03 run 2: `main` at `1b3e88a` (after PR #10, all four modules merged); AT-01 and AT-04: `main` at `ce92d1b` plus the UC1 fix `1945a7a` (merged in PR #15); final CI & frontend suite: `main` at `912da8f` (PR #16, 76 backend + 27 frontend automated tests green) |
+| Date of the final run | AT-03 run 2: 29-11-2026 14:28 UTC (17:28 Türkiye); AT-01 & AT-04: 29-11-2026 15:07 UTC (18:07 Türkiye); Frontend suite & build: 29-11-2026 15:25 UTC (18:25 Türkiye) |
+| Browser | Chrome (desktop 1280 × 800 & 1440 × 900; mobile 390 × 844 for responsive/Lighthouse checks) |
+| Testers | AT-01 & AT-04: Furkan Yılmaz · AT-02: Enis Talha Öztepe · AT-03: Efe Deniz Kahvecioğlu · Frontend & NFR verification: Muhammed Taha Kaya |
 
 Result values: **Pass** (all steps pass), **Fail** (at least one step fails), **Blocked** steps count as failed (Acceptance Tests §1.4).
 
@@ -60,8 +70,9 @@ Result values: **Pass** (all steps pass), **Fail** (at least one step fails), **
 |---|---|---|---|---|
 | AT-01 | UC1 — Register, verify & log in | AC-1.1 – AC-1.8 | **Pass** (29-11-2026 15:07 UTC, Docker: 9/9 steps, 32/32 API checks) | Defect D1 (empty verification token → `500`) found in a preliminary run and fixed in `1945a7a` before the final run (§3.1) |
 | AT-02 | UC2 — Create and manage a post | AC-2.1–AC-2.9 | **Run 2 API/session checks Pass; full acceptance pending** | UC1 login/session blocker cleared; deployed PostgreSQL/browser/image-persistence checks remain |
-| AT-03 | UC3 — Search the feed and contact the author | AC-3.1 – AC-3.10 | **Pass** (run 2, 29-11-2026 14:28 UTC: 16/16 steps) | Run 1 was blocked by missing UC1/UC2 functions (§3.3); one observation outside UC3 (unread counter, FR-21) |
+| AT-03 | UC3 — Search the feed and contact the author | AC-3.1 – AC-3.10 | **Pass** (run 2, 29-11-2026 14:28 UTC: 16/16 steps) | Run 1 was blocked by missing UC1/UC2 functions (§3.3); one observation outside UC3 (unread counter, FR-21 — fixed in PR #12) |
 | AT-04 | UC4 — Report, auto-hide, admin review | AC-4.1 – AC-4.8 | **Pass** (29-11-2026 15:07 UTC, Docker: 10/10 steps, 41/41 API checks) | No defect; FR-22 e-mail to the author after an admin action not yet wired (outside UC4, §3.4) |
+| Frontend & NFR (T4.5) | UC1–UC4 SPA flows, accessibility, responsive & TR/EN i18n | FR-01–FR-29 (UI), NFR-03/04/06/07/12 | **Pass** (29-11-2026 15:25 UTC: 27/27 Vitest + RTL, build OK, Lighthouse A11y 100/100) | FR-21 unread badge refresh fixed in PR #12 (`0896356`); 10-student moderated usability study & Safari/Firefox matrix scheduled post-PA-3 |
 
 ---
 
@@ -212,6 +223,20 @@ The first execution of run 2 (14:27 UTC) reported steps 15 and 16 as failed alth
 
 **Result of AT-04: Pass** — all 10 steps and all 8 criteria (AC-4.1 – AC-4.8).
 
+### 2.5 Frontend Automated & NFR Verification (T4.5)
+
+**Run — 29-11-2026 15:25 UTC (18:25 Türkiye time)** on `main` at `912da8f` (Muhammed Taha Kaya). Supplements AT-01–AT-04 by verifying all React SPA flows, client-side validation, localization, XSS escaping, accessibility, and production bundling.
+
+| Check | Tool / Method | Observed Result | Target / Requirement | Result |
+|---|---|---|---|---|
+| Automated SPA flow & component tests | `npx vitest run --reporter=verbose` (`frontend/src/test/UniHelpFlows.test.jsx`) | **27 / 27 passed** in `10.37 s` (0 failures, 0 warnings); covers UC1–UC4 UI flows, TC-01/02/05/06 SPA steps, FR-10 5 MB JPEG/PNG validation, FR-12 Resolved disable, FR-13 XSS plain-text escaping, FR-20 alias-only privacy, FR-21 unread badge refresh (#27), CSRF header, TR/EN switching, and public `/privacy`, `/terms`, `/cookies` routes ([`logs/frontend-tests-and-build.txt`](logs/frontend-tests-and-build.txt)) | All automated frontend tests pass (QA Plan §1.2, §1.4) | **Pass** |
+| Production bundle build | `npm run build` (Vite 6.4.6) | Built **486 modules** in `1.33 s` (`dist/assets/index-*.css` 44.99 kB / gzip 8.70 kB; `dist/assets/index-*.js` 460.21 kB / gzip 146.90 kB; 0 errors/warnings) | Clean reproducible build (NFR-10) | **Pass** |
+| Continuous Integration | GitHub Actions `.github/workflows/ci.yml` (PR #16, `main` `912da8f`) | Both **Backend build and test** (Java 21, 76/76 tests) and **Frontend test and build** (Node 22, 27/27 tests + Vite build) completed `SUCCESS` | Green CI on every PR (QA Plan §1.4, NFR-10) | **Pass** |
+| Accessibility audit | Chrome Lighthouse (`snapshot` mode, desktop & mobile) + ARIA/keyboard checks | Desktop: Accessibility **100 / 100**, Best Practices **100 / 100**, SEO 80; Mobile: Accessibility **100 / 100**, Best Practices **100 / 100**, SEO 80 | Lighthouse Accessibility ≥ 90 (NFR-07, QA Plan §2.3) | **Pass** |
+| Responsive layout & i18n | Chrome visual check (`1440 × 900` desktop & `390 × 844` mobile) across Light/Dark & TR/EN | Zero horizontal overflow, 0 px layout shift across landing preview tabs, live TR/EN toggle (`unihelp_lang`) and FOUC-free Light/Dark theme (`unihelp_theme`) verified across guest, feed, detail, form, conversations, admin, and legal views | Responsive 360–1920 px (NFR-06) & bilingual TR/EN (NFR-12) | **Pass** |
+
+*Scope note:* Moderated usability testing with ≥ 10 students (NFR-06, QA Plan §2.3) and full cross-browser testing on Firefox/Safari/Edge (NFR-08) are scheduled after PA-3 before final course evaluation; no unexecuted user-study metrics are claimed here.
+
 ---
 
 ## 3. Test Results Analysis
@@ -283,6 +308,8 @@ The messaging part itself showed **no defect**: the only step that could run (st
 
 **Observation outside the UC3 criteria (FR-21, Should).** When a participant opens a conversation, the unread counter in the conversation list on the same page still shows the old value (`1 okunmamış` in [`AT-03-step11-reply-B.png`](logs/AT-03-run2/AT-03-step11-reply-B.png)). The backend marks the messages as read when the thread is loaded (verified by `MessageServiceImplTest`), but `ConversationPage` loads the list only once when the page opens and does not reload it after a thread is opened. Proposed solution: reload the conversation list (or set the opened conversation's `unreadCount` to 0) after `getConversationMessages` succeeds. Owner: frontend (Taha). Not part of AC-3.1 – AC-3.10, so it does not change the result of AT-03.
 
+- **Resolution (29-11-2026, PR #12 / commit `0896356`):** Fixed in `frontend/src/pages/ConversationPage.jsx` by resetting the opened conversation's `unreadCount` to `0` once `getConversationMessages` resolves (with `readConversationIdsRef` preventing stale flashes on direct `/conversations/:id` deep-links). Verified by new regression test #27 and updated test #17 in `frontend/src/test/UniHelpFlows.test.jsx` (`27/27` passing locally and in GitHub Actions CI).
+
 ### 3.4 AT-04
 
 AT-04 passed without a defect. Points from the run:
@@ -292,6 +319,23 @@ AT-04 passed without a defect. Points from the run:
 - **Immediate effect of suspension.** The suspended user's already open session stopped working at once (step 9), because suspension deletes the user's rows in `spring_session`. This is the reason server-side sessions were chosen over JWT (Design Document §4.1.3).
 - **Test design.** Account C is locked on purpose by AT-01, so AT-04 uses separate reporters D–G; this is stated in the preconditions (Acceptance Tests §4.4).
 - **Not covered:** the FR-22 notification e-mail to the author after an admin action. `NotificationService.notifyModerationAction` exists, but the admin module does not call it yet. FR-22 is a Should requirement outside the four demo scenarios; proposed as a follow-up for the admin module (T3.10).
+
+### 3.5 Verification vs. Validation & Identified/Resolved Defects
+
+- **Verification** (*"are we building the system right?"*) is enforced continuously via automated JUnit 5 / Mockito unit tests, Spring Boot MockMvc / HTTP integration tests (`76/76` passing, JaCoCo service coverage ≥ 70%), and Vitest + React Testing Library flow tests (`27/27` passing) running on every PR in GitHub Actions CI.
+- **Validation** (*"are we building the right system for TOBB ETÜ students?"*) is conducted through end-to-end acceptance runs (`AT-01`, `AT-03`, `AT-04` full Docker Compose + PostgreSQL + Chromium runs; `AT-02` real HTTP session verification), Chrome Lighthouse accessibility audits (`100/100`), and bilingual TR/EN responsive walkthroughs against campus lost-and-found / cooperation workflows.
+
+**Consolidated Identified & Resolved Defects (PA-3)**
+
+| Defect ID | Found In | Severity | Related UC / FR | Summary | Fix (Commit / PR) | Verification Result |
+|---|---|---|---|---|---|---|
+| `D1` | AT-01 preliminary run | Medium | UC1 / FR-03 | `GET /api/auth/verify?token=` (blank token) threw `ConstraintViolationException` and returned `500` instead of `400` | Added `@ExceptionHandler` in `AuthController` returning `400` Problem Details (`1945a7a`, PR #15) | **Verified** — `AuthFlowIntegrationTest` + AT-01 final Docker run (9/9 Pass) |
+| `BUG-01` | Trial deployment | High | UC1–UC4 (Error UX) | Frontend received bare `HTTP <status>` without error text | Enabled RFC 9457 Problem Details in `application.yml` (PR #7, PR #8) | **Verified** — `MessageApiErrorFormatTest` + AT-01/03/04 UI alerts |
+| `BUG-02` | Trial deployment | High | UC3 / FR-19 | Missing `GET /api/conversations/{id}/messages` endpoint required by SPA thread view | Added endpoint in `MessageController` and documented in Design Doc §2.3.3 (PR #7) | **Verified** — AT-03 Run 2 steps 7–11 pass |
+| `BUG-03` | Trial integration | Medium | UC3 / FR-12, NFR-12 | Resolved-post `409` detail text did not match frontend TR/EN translation key | Aligned error string (`7eae1de`, PR #7) | **Verified** — AT-03 Run 2 step 15 renders Turkish translation |
+| `BUG-04` | Deployment plan review | Medium | PA-3 Evidence | `.gitignore` (`*.log`) excluded `docs/**/logs/*.log` evidence files; Windows CRLF broke `scripts/deploy.sh` | Added `!docs/**/logs/*.log` exception and `.gitattributes` LF rule (PR #11) | **Verified** — all referenced logs tracked in Git |
+| `BUG-05` | AT-03 Run 2 (`step11`) | Medium | UC3 / FR-21 | Unread badge (`1 okunmamış`) in conversation sidebar stayed stale after opening a thread | Reset opened thread's `unreadCount` to `0` after `getConversationMessages` in `ConversationPage.jsx` (`0896356`, PR #12) | **Verified** — new RTL regression test #27 & updated test #17 (`27/27` CI Pass) |
+| `BUG-06` | Post development | Medium | UC2 / FR-10, FR-14 | Negative `page` query parameter raised server error; duplicate multipart image parts silently picked only first file | Added `PostApiErrors` (`400`) and strict multi-part list rejection in `PostController` (PR #9) | **Verified** — `PostAcceptanceIntegrationTest` passes |
 
 ---
 
@@ -333,7 +377,7 @@ HTTP/1.1 400
 {"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/api/conversations/1/messages"}
 ```
 
-Enis evidence: [`logs/AT-02-test-summary.txt`](logs/AT-02-test-summary.txt), [`logs/AT-02-maven-verify.txt`](logs/AT-02-maven-verify.txt). The latter includes the unmocked 501 login/401 guest observations. No screenshot is fabricated for a blocked UI run.
+Enis evidence: [`logs/AT-02-test-summary.txt`](logs/AT-02-test-summary.txt), [`logs/AT-02-maven-verify.txt`](logs/AT-02-maven-verify.txt) (Run 1, including unmocked 501 login / 401 guest observations), [`logs/AT-02-merged-main-verify.txt`](logs/AT-02-merged-main-verify.txt) (post-merge 50-test regression run), and [`logs/AT-02-run2-maven-verify.txt`](logs/AT-02-run2-maven-verify.txt) (Run 2 real HTTP session verification, 76/76 passing). No screenshot is fabricated for a blocked UI run.
 
 Furkan evidence — AT-01 and AT-04 final run on the Docker deployment (§2.1, §2.4):
 
@@ -357,6 +401,24 @@ HTTP 200  [expected 200: OK]
 {"content":[{"postId":1,"title":"Found AirPods case","status":"HIDDEN","authorId":2,"authorAlias":"WisePanda285","openReportCount":4,"alert":true,"reports":[{"reportId":1,"reason":"FRAUD","comment":"Asks for a deposit before returning the item.","reporterAlias":"BoldTiger993","reviewed":false, …
 ```
 
+Taha evidence — frontend automated tests & production build (`main` `912da8f`, §2.5):
+
+| File | Content |
+|---|---|
+| [`logs/frontend-tests-and-build.txt`](logs/frontend-tests-and-build.txt) | Full verbatim output of `npx vitest run --reporter=verbose` (27/27 tests passed in 10.37 s, including FR-21 regression test #27) and `npm run build` (Vite 6.4.6, 486 modules in 1.33 s) |
+
+Excerpt from `frontend-tests-and-build.txt`:
+
+```text
+ ✓ src/test/UniHelpFlows.test.jsx > ... > 27. UC3 (FR-21, BUG-05): ConversationPage clears the sidebar unread badge when a thread finishes loading 109ms
+ Test Files  1 passed (1)
+      Tests  27 passed (27)
+   Duration  10.37s
+dist/assets/index-YguSQn1R.css   44.99 kB │ gzip:   8.70 kB
+dist/assets/index-B-MKuW0t.js   460.21 kB │ gzip: 146.90 kB
+✓ built in 1.33s
+```
+
 ---
 
 ## Task Matrix
@@ -365,13 +427,15 @@ R = Responsible (ran the test / wrote the section), C = Contributed / reviewed.
 
 | Section / task | Furkan Yılmaz | Efe Deniz Kahvecioğlu | Enis Talha Öztepe | Muhammed Taha Kaya |
 |---|:-:|:-:|:-:|:-:|
-| Document structure, §1 test run information and summary | | R | | |
-| Contributors list and Table of Contents | | | | |
+| Document structure, §1 test run information and summary | | R | | C |
+| Contributors list, Change Record, Table of Contents & PDF export | | | | R |
 | AT-01 run, results and analysis | R | | | |
 | AT-02 run, results and analysis | | | R | |
-| AT-03 run, results and analysis | | R | | |
+| AT-02 automated evidence and integration blockers | | | R | |
+| AT-03 run, results and analysis (incl. §3.3 FR-21 resolution) | | R | | C |
 | AT-04 run, results and analysis | R | | | |
+| 2.5 Frontend & NFR verification (Vitest, build, Lighthouse, responsive) | | | | R |
+| 3.5 Verification vs. Validation & consolidated defect summary | C | C | C | R |
 | 4 Logs and Outputs (AT-03 and deployment logs) | | R | | |
 | 4 Logs and Outputs (AT-01/AT-04 run logs, database state, screenshots, acceptance script) | R | | | |
-
-| AT-02 automated evidence and integration blockers | | | R | |
+| 4 Logs and Outputs (frontend test & build log) | | | | R |
