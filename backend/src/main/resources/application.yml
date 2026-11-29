@@ -9,6 +9,11 @@ spring:
     hibernate:
       ddl-auto: ${JPA_DDL_AUTO:update}
     open-in-view: false
+  mvc:
+    # RFC 9457 Problem Details: error responses carry the user-facing message in "detail"
+    # (Design Document §2.3.1); the frontend reads this field.
+    problemdetails:
+      enabled: true
 
 unihelp:
   message:

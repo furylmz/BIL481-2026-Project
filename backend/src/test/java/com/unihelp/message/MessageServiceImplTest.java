@@ -91,6 +91,10 @@ class MessageServiceImplTest {
         return HttpStatus.valueOf(e.getStatusCode().value());
     }
 
+    private static String reasonOf(Runnable call) {
+        return assertThrows(ResponseStatusException.class, call::run).getReason();
+    }
+
     // --- startConversation -------------------------------------------------------------
 
     @Test
@@ -203,6 +207,30 @@ class MessageServiceImplTest {
         assertEquals(HttpStatus.CONFLICT,
                 statusOf(() -> service.sendMessage(7L, STUDENT, new SendMessageRequest("x"))));
         verify(messages, never()).save(any());
+    }
+
+    @Test
+    void resolvedPostErrorUsesTheTextTheFrontendTranslates() {
+        when(conversations.findById(7L)).thenReturn(Optional.of(conversation(7L)));
+        postIs(PostStatus.RESOLVED);
+        assertEquals("This post is Resolved and no longer accepts new messages.",
+                reasonOf(() -> service.sendMessage(7L, STUDENT, new SendMessageRequest("x"))));
+        assertEquals("This post is Resolved and no longer accepts new messages.",
+                reasonOf(() -> service.startConversation(POST, STUDENT, new StartConversationRequest("x"))));
+    }
+
+    @Test
+    void hiddenPostInExistingConversationRejectsMessagesWithoutLocaleIssues() {
+        when(conversations.findById(7L)).thenReturn(Optional.of(conversation(7L)));
+        postIs(PostStatus.HIDDEN);
+        java.util.Locale original = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("tr-TR"));
+            assertEquals("This post is no longer available for messages.",
+                    reasonOf(() -> service.sendMessage(7L, STUDENT, new SendMessageRequest("x"))));
+        } finally {
+            java.util.Locale.setDefault(original);
+        }
     }
 
     // --- getMessages / listConversations -----------------------------------------------

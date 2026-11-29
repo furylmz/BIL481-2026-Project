@@ -33,6 +33,10 @@ public class MessageServiceImpl implements MessageService {
 
     static final int PREVIEW_LENGTH = 80;
 
+    /** Exact text expected by the frontend error map (frontend/src/i18n/translations.js), FR-12. */
+    static final String RESOLVED_POST_MESSAGE = "This post is Resolved and no longer accepts new messages.";
+    static final String UNAVAILABLE_POST_MESSAGE = "This post is no longer available for messages.";
+
     private final ConversationRepository conversationRepository;
     private final MessageRepository messageRepository;
     private final MessageEncryptor messageEncryptor;
@@ -59,7 +63,7 @@ public class MessageServiceImpl implements MessageService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found");
         }
         if (post.status() == PostStatus.RESOLVED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "This post is resolved and does not accept new messages");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, RESOLVED_POST_MESSAGE);
         }
         if (post.authorId().equals(currentUserId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot start a conversation on your own post");
@@ -113,9 +117,11 @@ public class MessageServiceImpl implements MessageService {
     public MessageDto sendMessage(Long conversationId, Long currentUserId, SendMessageRequest request) {
         Conversation conversation = findConversationFor(conversationId, currentUserId);
         PostStatus status = findPost(conversation.getPostId()).status();
+        if (status == PostStatus.RESOLVED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, RESOLVED_POST_MESSAGE);
+        }
         if (status != PostStatus.ACTIVE) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "This post is " + status.name().toLowerCase() + " and does not accept new messages");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, UNAVAILABLE_POST_MESSAGE);
         }
         Message message = storeMessage(conversation, currentUserId, request.content());
         return toDto(message, request.content(), currentUserId, new HashMap<>());
