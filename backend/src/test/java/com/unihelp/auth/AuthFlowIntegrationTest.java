@@ -81,6 +81,10 @@ class AuthFlowIntegrationTest {
                 .andExpect(jsonPath("$.message").value(AuthService.VERIFIED));
         mvc.perform(get("/api/auth/verify").param("token", token))
                 .andExpect(status().isBadRequest());
+        // Blank token: 400 Problem Details, not a server error (AT-01 run 1 finding).
+        mvc.perform(get("/api/auth/verify").param("token", ""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(AuthService.INVALID_TOKEN));
 
         // FR-05: login creates a session; the response is the own profile with the alias.
         MvcResult login = mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
