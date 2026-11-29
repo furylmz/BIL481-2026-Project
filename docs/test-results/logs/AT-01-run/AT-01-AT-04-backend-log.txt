@@ -1,0 +1,29 @@
+Backend log excerpt of the AT-01/AT-04 run on the Docker deployment (docker compose logs backend), main ce92d1b + UC1 fix 1945a7a, fresh database.
+Filtered lines; recipients are masked by MailGateway; verification tokens redacted.
+
+backend-1  | 2026-11-29T15:06:55.244Z  INFO 1 --- [unihelp-backend] [           main] com.unihelp.UniHelpApplication           : Starting UniHelpApplication v0.1.0-SNAPSHOT using Java 21.0.13.1 with PID 1
+backend-1  | 2026-11-29T15:06:58.755Z  WARN 1 --- [unihelp-backend] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Warning Code: 0, SQLState: 00000
+backend-1  | 2026-11-29T15:06:58.756Z  WARN 1 --- [unihelp-backend] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : constraint "uki6tnyhygce6a0epfyloiivsm5" of relation "conversations" does not exist, skipping
+backend-1  | 2026-11-29T15:06:58.762Z  WARN 1 --- [unihelp-backend] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Warning Code: 0, SQLState: 00000
+backend-1  | 2026-11-29T15:06:58.763Z  WARN 1 --- [unihelp-backend] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : constraint "uk96dxurah3u6psauddifckykdg" of relation "post_images" does not exist, skipping
+backend-1  | 2026-11-29T15:06:58.788Z  WARN 1 --- [unihelp-backend] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Warning Code: 0, SQLState: 00000
+backend-1  | 2026-11-29T15:06:58.788Z  WARN 1 --- [unihelp-backend] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : constraint "uk_reports_post_reporter" of relation "reports" does not exist, skipping
+backend-1  | 2026-11-29T15:06:58.795Z  WARN 1 --- [unihelp-backend] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Warning Code: 0, SQLState: 00000
+backend-1  | 2026-11-29T15:06:58.795Z  WARN 1 --- [unihelp-backend] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : constraint "ukgly0xto0u9o53r7bopuehmein" of relation "users" does not exist, skipping
+backend-1  | 2026-11-29T15:06:58.802Z  WARN 1 --- [unihelp-backend] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Warning Code: 0, SQLState: 00000
+backend-1  | 2026-11-29T15:06:58.802Z  WARN 1 --- [unihelp-backend] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : constraint "uk6dotkott2kjsp8vw4d0m25fb7" of relation "users" does not exist, skipping
+backend-1  | 2026-11-29T15:06:58.808Z  WARN 1 --- [unihelp-backend] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : SQL Warning Code: 0, SQLState: 00000
+backend-1  | 2026-11-29T15:06:58.808Z  WARN 1 --- [unihelp-backend] [           main] o.h.engine.jdbc.spi.SqlExceptionHelper   : constraint "ukclh4tfurdi6ate1t2815l1vn8" of relation "verification_tokens" does not exist, skipping
+backend-1  | 2026-11-29T15:07:00.783Z  INFO 1 --- [unihelp-backend] [           main] com.unihelp.UniHelpApplication           : Started UniHelpApplication in 6.144 seconds (process running for 6.984)
+backend-1  | 2026-11-29T15:07:00.907Z  INFO 1 --- [unihelp-backend] [           main] com.unihelp.auth.AuthDataInitializer     : Allowed e-mail domain added: etu.edu.tr
+backend-1  | 2026-11-29T15:07:01.203Z  INFO 1 --- [unihelp-backend] [           main] com.unihelp.auth.AuthDataInitializer     : Administrator account created with alias BlueDolphin413
+backend-1  | 2026-11-29T15:07:24.761Z  INFO 1 --- [unihelp-backend] [nio-8080-exec-1] com.unihelp.notification.MailGateway     : E-mail not sent (SMTP disabled). To: a***@etu.edu.tr | Subject: UniHelp: verify your university e-mail
+backend-1  | 2026-11-29T15:07:28.903Z  INFO 1 --- [unihelp-backend] [io-8080-exec-10] com.unihelp.notification.MailGateway     : E-mail not sent (SMTP disabled). To: a***@etu.edu.tr | Subject: UniHelp: verify your university e-mail
+backend-1  | 2026-11-29T15:07:31.476Z  INFO 1 --- [unihelp-backend] [nio-8080-exec-4] com.unihelp.notification.MailGateway     : E-mail not sent (SMTP disabled). To: a***@etu.edu.tr | Subject: UniHelp: verify your university e-mail
+backend-1  | 2026-11-29T15:07:37.437Z  INFO 1 --- [unihelp-backend] [nio-8080-exec-9] com.unihelp.notification.MailGateway     : E-mail not sent (SMTP disabled). To: a***@etu.edu.tr | Subject: UniHelp: verify your university e-mail
+backend-1  | 2026-11-29T15:07:39.694Z  INFO 1 --- [unihelp-backend] [nio-8080-exec-3] com.unihelp.notification.MailGateway     : E-mail not sent (SMTP disabled). To: a***@etu.edu.tr | Subject: UniHelp: verify your university e-mail
+backend-1  | 2026-11-29T15:07:41.923Z  INFO 1 --- [unihelp-backend] [nio-8080-exec-7] com.unihelp.notification.MailGateway     : E-mail not sent (SMTP disabled). To: a***@etu.edu.tr | Subject: UniHelp: verify your university e-mail
+backend-1  | 2026-11-29T15:07:44.163Z  INFO 1 --- [unihelp-backend] [nio-8080-exec-1] com.unihelp.notification.MailGateway     : E-mail not sent (SMTP disabled). To: a***@etu.edu.tr | Subject: UniHelp: verify your university e-mail
+backend-1  | 2026-11-29T15:07:48.426Z  INFO 1 --- [unihelp-backend] [nio-8080-exec-2] com.unihelp.report.ReportServiceImpl     : Post 1 hidden after 4 unique reports; waiting for administrator review
+backend-1  | 2026-11-29T15:07:48.868Z  WARN 1 --- [unihelp-backend] [nio-8080-exec-4] ration$PageModule$WarningLoggingModifier : Serializing PageImpl instances as-is is not supported, meaning that there is no guarantee about the stability of the resulting JSON
+backend-1  | 2026-11-29T15:09:15.526Z  INFO 1 --- [unihelp-backend] [nio-8080-exec-1] com.unihelp.report.ReportServiceImpl     : Post 3 hidden after 4 unique reports; waiting for administrator review

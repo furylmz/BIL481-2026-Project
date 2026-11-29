@@ -1,0 +1,77 @@
+PostgreSQL state after the AT-01/AT-04 run (2026-11-29T15:08:08Z), docker compose exec db psql -U unihelp -d unihelp
+E-mail column deliberately not selected (NFR-04).
+
+$ psql -c "select id, display_alias, role, status, failed_login_attempts, locked_until is not null as locked, left(password_hash,7) as hash_prefix from users order by id;"
+ id | display_alias  |  role   | status | failed_login_attempts | locked | hash_prefix 
+----+----------------+---------+--------+-----------------------+--------+-------------
+  1 | BlueDolphin413 | ADMIN   | ACTIVE |                     0 | f      | $2a$12$
+  2 | WisePanda285   | STUDENT | ACTIVE |                     0 | f      | $2a$12$
+  3 | BoldTiger993   | STUDENT | ACTIVE |                     0 | f      | $2a$12$
+  4 | RedDolphin589  | STUDENT | LOCKED |                     5 | t      | $2a$12$
+  5 | RedLynx192     | STUDENT | ACTIVE |                     0 | f      | $2a$12$
+  6 | GreenFalcon753 | STUDENT | ACTIVE |                     0 | f      | $2a$12$
+  7 | CalmHawk961    | STUDENT | ACTIVE |                     0 | f      | $2a$12$
+  8 | SilverBear680  | STUDENT | ACTIVE |                     0 | f      | $2a$12$
+(8 rows)
+
+
+$ psql -c "select domain from allowed_domains;"
+   domain   
+------------
+ etu.edu.tr
+(1 row)
+
+
+$ psql -c "select user_id, length(token_hash) as hash_len, used_at is not null as used, expires_at - (select created_at from users u where u.id = v.user_id) as lifetime from verification_tokens v order by user_id;"
+ user_id | hash_len | used |    lifetime     
+---------+----------+------+-----------------
+       2 |       64 | t    | 23:59:59.761321
+       3 |       64 | t    | 23:59:59.760459
+       4 |       64 | t    | 23:59:59.762211
+       5 |       64 | t    | 23:59:59.766341
+       6 |       64 | t    | 23:59:59.763
+       7 |       64 | t    | 23:59:59.76673
+       8 |       64 | t    | 23:59:59.763958
+(7 rows)
+
+
+$ psql -c "select id, author_id, title, status from posts order by id;"
+ id | author_id |       title        | status 
+----+-----------+--------------------+--------
+  1 |         2 | Found AirPods case | ACTIVE
+(1 row)
+
+
+$ psql -c "select id, post_id, reporter_id, reason, comment, reviewed from reports order by id;"
+ id | post_id | reporter_id |      reason       |                    comment                    | reviewed 
+----+---------+-------------+-------------------+-----------------------------------------------+----------
+  1 |       1 |           3 | FRAUD             | Asks for a deposit before returning the item. | t
+  2 |       1 |           8 | SPAM              |                                               | t
+  3 |       1 |           5 | FRAUD             |                                               | t
+  4 |       1 |           6 | OFFENSIVE_CONTENT |                                               | t
+(4 rows)
+
+
+$ psql -c "select principal_name, count(*) as open_sessions from spring_session where principal_name is not null group by principal_name order by principal_name;"
+ principal_name | open_sessions 
+----------------+---------------
+ 1              |             1
+ 2              |             1
+ 3              |             1
+ 5              |             1
+ 6              |             1
+ 7              |             1
+ 8              |             1
+(7 rows)
+
+
+$ psql -c "select id, actor_id, action, target_type, target_id from audit_log order by id;"
+ id | actor_id |  action   | target_type | target_id 
+----+----------+-----------+-------------+-----------
+  1 |        1 | RESTORE   | POST        |         1
+  2 |        1 | REMOVE    | POST        |         2
+  3 |        1 | SUSPEND   | USER        |         2
+  4 |        1 | UNSUSPEND | USER        |         2
+(4 rows)
+
+

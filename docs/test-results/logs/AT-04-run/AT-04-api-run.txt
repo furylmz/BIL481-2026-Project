@@ -1,0 +1,199 @@
+AT-04 API run — 2026-11-29T15:07:36Z — base http://localhost:8081
+Accounts A and B come from the AT-01 run (C stays locked there); D, E, F, G are extra reporters. Session cookies redacted.
+
+=== Preconditions: D, E, F, G registered and logged in; A creates post P and P2 ===
+
+### [D] POST /api/auth/register {"email":"at.reporter3@etu.edu.tr","password":"Reporter2026"}
+HTTP 201  [expected 201: OK]
+{"message":"Verification e-mail sent. Please check your inbox."}
+
+### [D] GET /api/auth/verify?token=wW3WUvR6EXr3svKR8IEnyPA1VEMhXQpJoXVuP3rQLxg 
+HTTP 200  [expected 200: OK]
+{"message":"E-mail verified. You can now log in."}
+
+### [D] POST /api/auth/login {"email":"at.reporter3@etu.edu.tr","password":"Reporter2026"}
+HTTP 200  [expected 200: OK]
+Set-Cookie: SESSION=<redacted>; Path=/; HttpOnly; SameSite=Lax
+{"email":"at.reporter3@etu.edu.tr","displayAlias":"RedLynx192","role":"STUDENT","status":"ACTIVE","notificationsEnabled":true}
+
+### [E] POST /api/auth/register {"email":"at.reporter4@etu.edu.tr","password":"Reporter2026"}
+HTTP 201  [expected 201: OK]
+{"message":"Verification e-mail sent. Please check your inbox."}
+
+### [E] GET /api/auth/verify?token=4eBRQZQjcomAGmCYHwcdQlkJuZg9aEHzpYvCS63louk 
+HTTP 200  [expected 200: OK]
+{"message":"E-mail verified. You can now log in."}
+
+### [E] POST /api/auth/login {"email":"at.reporter4@etu.edu.tr","password":"Reporter2026"}
+HTTP 200  [expected 200: OK]
+Set-Cookie: SESSION=<redacted>; Path=/; HttpOnly; SameSite=Lax
+{"email":"at.reporter4@etu.edu.tr","displayAlias":"GreenFalcon753","role":"STUDENT","status":"ACTIVE","notificationsEnabled":true}
+
+### [F] POST /api/auth/register {"email":"at.reporter5@etu.edu.tr","password":"Reporter2026"}
+HTTP 201  [expected 201: OK]
+{"message":"Verification e-mail sent. Please check your inbox."}
+
+### [F] GET /api/auth/verify?token=plqOyplf5xplW07o89r2Xdy5YZkzLYSJqJoC87IE96E 
+HTTP 200  [expected 200: OK]
+{"message":"E-mail verified. You can now log in."}
+
+### [F] POST /api/auth/login {"email":"at.reporter5@etu.edu.tr","password":"Reporter2026"}
+HTTP 200  [expected 200: OK]
+Set-Cookie: SESSION=<redacted>; Path=/; HttpOnly; SameSite=Lax
+{"email":"at.reporter5@etu.edu.tr","displayAlias":"CalmHawk961","role":"STUDENT","status":"ACTIVE","notificationsEnabled":true}
+
+### [G] POST /api/auth/register {"email":"at.reporter6@etu.edu.tr","password":"Reporter2026"}
+HTTP 201  [expected 201: OK]
+{"message":"Verification e-mail sent. Please check your inbox."}
+
+### [G] GET /api/auth/verify?token=i4r4CyGwdCY8ynC7jnkxmJmEf_VAhmtvDvz3lspJ0lY 
+HTTP 200  [expected 200: OK]
+{"message":"E-mail verified. You can now log in."}
+
+### [G] POST /api/auth/login {"email":"at.reporter6@etu.edu.tr","password":"Reporter2026"}
+HTTP 200  [expected 200: OK]
+Set-Cookie: SESSION=<redacted>; Path=/; HttpOnly; SameSite=Lax
+{"email":"at.reporter6@etu.edu.tr","displayAlias":"SilverBear680","role":"STUDENT","status":"ACTIVE","notificationsEnabled":true}
+
+### [A] POST /api/posts (multipart) title="Found AirPods case"
+HTTP 201  [expected 201: OK]
+{"id":1,"title":"Found AirPods case","description":"Deposit of 500 TL is required before I return it.","category":"LOST_FOUND","subtype":"FOUND","status":"ACTIVE","locationText":"Library","imageUrl":null,"authorAlias":"WisePanda285","createdAt":"2026-11-29T15:07:46.173366227Z","updatedAt":"2026-11-29T15:07:46.173366227Z"}
+
+### [A] POST /api/posts (multipart) title="Found calculator"
+HTTP 201  [expected 201: OK]
+{"id":2,"title":"Found calculator","description":"Deposit of 500 TL is required before I return it.","category":"LOST_FOUND","subtype":"FOUND","status":"ACTIVE","locationText":"Library","imageUrl":null,"authorAlias":"WisePanda285","createdAt":"2026-11-29T15:07:46.661802536Z","updatedAt":"2026-11-29T15:07:46.661802536Z"}
+
+=== Step 1 (AC-4.1): B reports P with a reason and comment ===
+
+### [B] POST /api/posts/1/reports {"reason":"FRAUD","comment":"Asks for a deposit <b>before</b> returning the item."}
+HTTP 201  [expected 201: OK]
+{"reportId":1,"postId":1,"reason":"FRAUD","createdAt":"2026-11-29T15:07:47.141406969Z"}
+
+### [B] POST /api/posts/1/reports {"reason":"NOT_A_REASON"}
+HTTP 400  [expected 400: OK]
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"Failed to read request","instance":"/api/posts/1/reports"}
+
+=== Step 2 (AC-4.2): B reports P again ===
+
+### [B] POST /api/posts/1/reports {"reason":"SPAM"}
+HTTP 409  [expected 409: OK]
+{"type":"about:blank","title":"Conflict","status":409,"detail":"You have already reported this post.","instance":"/api/posts/1/reports"}
+
+=== Step 3 (AC-4.3): 2nd and 3rd unique reports; P stays visible ===
+
+### [G] POST /api/posts/1/reports {"reason":"SPAM"}
+HTTP 201  [expected 201: OK]
+{"reportId":2,"postId":1,"reason":"SPAM","createdAt":"2026-11-29T15:07:47.744923748Z"}
+
+### [D] POST /api/posts/1/reports {"reason":"FRAUD"}
+HTTP 201  [expected 201: OK]
+{"reportId":3,"postId":1,"reason":"FRAUD","createdAt":"2026-11-29T15:07:47.961728296Z"}
+
+### [B] GET /api/posts/1 
+HTTP 200  [expected 200: OK]
+{"id":1,"title":"Found AirPods case","description":"Deposit of 500 TL is required before I return it.","category":"LOST_FOUND","subtype":"FOUND","status":"ACTIVE","locationText":"Library","imageUrl":null,"authorAlias":"WisePanda285","createdAt":"2026-11-29T15:07:46.173366Z","updatedAt":"2026-11-29T15:07:46.173366Z"}
+
+=== Step 4 (AC-4.3, AC-4.4): 4th unique report hides P ===
+
+### [E] POST /api/posts/1/reports {"reason":"OFFENSIVE_CONTENT"}
+HTTP 201  [expected 201: OK]
+{"reportId":4,"postId":1,"reason":"OFFENSIVE_CONTENT","createdAt":"2026-11-29T15:07:48.420192587Z"}
+
+### [B] GET /api/posts/1 
+HTTP 404  [expected 404: OK]
+{"type":"about:blank","title":"Not Found","status":404,"detail":"Post not found","instance":"/api/posts/1"}
+
+### [B] GET /api/posts?keyword=AirPods 
+HTTP 200  [expected 200: OK]
+{"content":[],"pageable":{"pageNumber":0,"pageSize":20,"sort":{"sorted":true,"empty":false,"unsorted":false},"offset":0,"paged":true,"unpaged":false},"totalPages":0,"totalElements":0,"last":true,"size":20,"number":0,"sort":{"sorted":true,"empty":false,"unsorted":false},"numberOfElements":0,"first":true,"empty":true}
+
+### [A] GET /api/posts/1 
+HTTP 200  [expected 200: OK]
+{"id":1,"title":"Found AirPods case","description":"Deposit of 500 TL is required before I return it.","category":"LOST_FOUND","subtype":"FOUND","status":"HIDDEN","locationText":"Library","imageUrl":null,"authorAlias":"WisePanda285","createdAt":"2026-11-29T15:07:46.173366Z","updatedAt":"2026-11-29T15:07:46.173366Z"}
+
+### [F] POST /api/posts/1/reports {"reason":"SPAM"}
+HTTP 404  [expected 404: OK]
+{"type":"about:blank","title":"Not Found","status":404,"detail":"Post not found","instance":"/api/posts/1/reports"}
+
+=== Step 5 (AC-4.6): students cannot use the admin API ===
+
+### [B] GET /api/admin/reports?page=0 
+HTTP 403  [expected 403: OK]
+{"type":"about:blank","title":"Forbidden","status":403,"detail":"You do not have permission to perform this action.","instance":"/api/admin/reports"}
+
+=== Step 6 (AC-4.5): admin queue shows the alert ===
+
+### [ADM] POST /api/auth/login {"email":"at.admin@etu.edu.tr","password":"AdminDemo2026"}
+HTTP 200  [expected 200: OK]
+Set-Cookie: SESSION=<redacted>; Path=/; HttpOnly; SameSite=Lax
+{"email":"at.admin@etu.edu.tr","displayAlias":"BlueDolphin413","role":"ADMIN","status":"ACTIVE","notificationsEnabled":true}
+
+### [ADM] GET /api/admin/reports?page=0 
+HTTP 200  [expected 200: OK]
+{"content":[{"postId":1,"title":"Found AirPods case","status":"HIDDEN","authorId":2,"authorAlias":"WisePanda285","openReportCount":4,"alert":true,"reports":[{"reportId":1,"reason":"FRAUD","comment":"Asks for a deposit before returning the item.","reporterAlias":"BoldTiger993","reviewed":false,"createdAt":"2026-11-29T15:07:47.141407Z"},{"reportId":2,"reason":"SPAM","comment":null,"reporterAlias":"SilverBear680","reviewed":false,"createdAt":"2026-11-29T15:07:47.744924Z"},{"reportId":3,"reason":"FRAUD","comment":null,"reporterAlias":"RedLynx192","reviewed":false,"createdAt":"2026-11-29T15:07:47.961728Z"},{"reportId":4,"reason":"OFFENSIVE_CONTENT","comment":null,"reporterAlias":"GreenFalcon753","reviewed":false,"createdAt":"2026-11-29T15:07:48.420193Z"}]}],"pageable":{"pageNumber":0,"pageSize":20,"sort":{"sorted":false,"empty":true,"unsorted":true},"offset":0,"paged":true,"unpaged":false},"totalPages":1,"totalElements":1,"last":true,"size":20,"number":0,"sort":{"sorted":false,"empty":true,"unsorted":true},"numberOfElements":1,"first":true,"empty":false}
+
+=== Step 7 (AC-4.7): admin restores P ===
+
+### [ADM] PATCH /api/admin/posts/1 {"action":"RESTORE"}
+HTTP 200  [expected 200: OK]
+{"postId":1,"title":"Found AirPods case","status":"ACTIVE","authorId":2,"authorAlias":"WisePanda285","openReportCount":0,"alert":false,"reports":[{"reportId":1,"reason":"FRAUD","comment":"Asks for a deposit before returning the item.","reporterAlias":"BoldTiger993","reviewed":true,"createdAt":"2026-11-29T15:07:47.141407Z"},{"reportId":2,"reason":"SPAM","comment":null,"reporterAlias":"SilverBear680","reviewed":true,"createdAt":"2026-11-29T15:07:47.744924Z"},{"reportId":3,"reason":"FRAUD","comment":null,"reporterAlias":"RedLynx192","reviewed":true,"createdAt":"2026-11-29T15:07:47.961728Z"},{"reportId":4,"reason":"OFFENSIVE_CONTENT","comment":null,"reporterAlias":"GreenFalcon753","reviewed":true,"createdAt":"2026-11-29T15:07:48.420193Z"}]}
+
+### [B] GET /api/posts/1 
+HTTP 200  [expected 200: OK]
+{"id":1,"title":"Found AirPods case","description":"Deposit of 500 TL is required before I return it.","category":"LOST_FOUND","subtype":"FOUND","status":"ACTIVE","locationText":"Library","imageUrl":null,"authorAlias":"WisePanda285","createdAt":"2026-11-29T15:07:46.173366Z","updatedAt":"2026-11-29T15:07:50.426913Z"}
+
+### [ADM] GET /api/admin/reports?page=0 
+HTTP 200  [expected 200: OK]
+{"content":[{"postId":1,"title":"Found AirPods case","status":"ACTIVE","authorId":2,"authorAlias":"WisePanda285","openReportCount":0,"alert":false,"reports":[{"reportId":1,"reason":"FRAUD","comment":"Asks for a deposit before returning the item.","reporterAlias":"BoldTiger993","reviewed":true,"createdAt":"2026-11-29T15:07:47.141407Z"},{"reportId":2,"reason":"SPAM","comment":null,"reporterAlias":"SilverBear680","reviewed":true,"createdAt":"2026-11-29T15:07:47.744924Z"},{"reportId":3,"reason":"FRAUD","comment":null,"reporterAlias":"RedLynx192","reviewed":true,"createdAt":"2026-11-29T15:07:47.961728Z"},{"reportId":4,"reason":"OFFENSIVE_CONTENT","comment":null,"reporterAlias":"GreenFalcon753","reviewed":true,"createdAt":"2026-11-29T15:07:48.420193Z"}]}],"pageable":{"pageNumber":0,"pageSize":20,"sort":{"sorted":false,"empty":true,"unsorted":true},"offset":0,"paged":true,"unpaged":false},"totalPages":1,"totalElements":1,"last":true,"size":20,"number":0,"sort":{"sorted":false,"empty":true,"unsorted":true},"numberOfElements":1,"first":true,"empty":false}
+
+=== Step 8 (AC-4.7): admin removes P2 ===
+
+### [D] POST /api/posts/2/reports {"reason":"SPAM"}
+HTTP 201  [expected 201: OK]
+{"reportId":5,"postId":2,"reason":"SPAM","createdAt":"2026-11-29T15:07:51.068989177Z"}
+
+### [ADM] PATCH /api/admin/posts/2 {"action":"REMOVE"}
+HTTP 204  [expected 204: OK]
+
+
+### [B] GET /api/posts/2 
+HTTP 404  [expected 404: OK]
+{"type":"about:blank","title":"Not Found","status":404,"detail":"Post not found","instance":"/api/posts/2"}
+
+=== Step 9 (AC-4.8): suspension ends A's session and blocks login; unsuspension restores it ===
+
+### [A] GET /api/auth/me 
+HTTP 200  [expected 200: OK]
+{"email":"at.author@etu.edu.tr","displayAlias":"WisePanda285","role":"STUDENT","status":"ACTIVE","notificationsEnabled":true}
+
+### [ADM] PATCH /api/admin/users/2/suspension {"suspended":true}
+HTTP 200  [expected 200: OK]
+{"userId":2,"displayAlias":"WisePanda285","status":"SUSPENDED"}
+
+### [A] GET /api/auth/me 
+HTTP 401  [expected 401: OK]
+Set-Cookie: SESSION=<redacted>; Path=/; HttpOnly; SameSite=Lax
+{"type":"about:blank","title":"Unauthorized","status":401,"detail":"Please log in to continue.","instance":"/api/auth/me"}
+
+### [A] POST /api/auth/login {"email":"at.author@etu.edu.tr","password":"Author2026"}
+HTTP 403  [expected 403: OK]
+{"type":"about:blank","title":"Forbidden","status":403,"detail":"Your account is suspended","instance":"/api/auth/login"}
+
+### [ADM] PATCH /api/admin/users/2/suspension {"suspended":false}
+HTTP 200  [expected 200: OK]
+{"userId":2,"displayAlias":"WisePanda285","status":"ACTIVE"}
+
+### [A] POST /api/auth/login {"email":"at.author@etu.edu.tr","password":"Author2026"}
+HTTP 200  [expected 200: OK]
+Set-Cookie: SESSION=<redacted>; Path=/; HttpOnly; SameSite=Lax
+{"email":"at.author@etu.edu.tr","displayAlias":"WisePanda285","role":"STUDENT","status":"ACTIVE","notificationsEnabled":true}
+
+=== Step 10 (AC-4.6, FR-29): audit log ===
+
+### [ADM] GET /api/admin/audit-log?page=0 
+HTTP 200  [expected 200: OK]
+{"content":[{"id":4,"actorId":1,"action":"UNSUSPEND","targetType":"USER","targetId":2,"createdAt":"2026-11-29T15:07:53.040241Z"},{"id":3,"actorId":1,"action":"SUSPEND","targetType":"USER","targetId":2,"createdAt":"2026-11-29T15:07:52.222209Z"},{"id":2,"actorId":1,"action":"REMOVE","targetType":"POST","targetId":2,"createdAt":"2026-11-29T15:07:51.298123Z"},{"id":1,"actorId":1,"action":"RESTORE","targetType":"POST","targetId":1,"createdAt":"2026-11-29T15:07:50.429424Z"}],"pageable":{"pageNumber":0,"pageSize":20,"sort":{"sorted":true,"empty":false,"unsorted":false},"offset":0,"paged":true,"unpaged":false},"totalPages":1,"totalElements":4,"last":true,"size":20,"number":0,"sort":{"sorted":true,"empty":false,"unsorted":false},"numberOfElements":4,"first":true,"empty":false}
+
+=== Privacy check (AC-4.6): no e-mail address in any UC4 response ===
+
+E-mail addresses found in AT-04 responses (excluding login/me own-profile responses): 0

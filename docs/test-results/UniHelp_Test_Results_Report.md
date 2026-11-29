@@ -47,8 +47,8 @@
 |---|---|
 | Tests | AT-01 – AT-04 as defined in the Acceptance Tests and Acceptance Criteria document |
 | System under test | Docker Compose deployment (Deployment Plan §2) |
-| Build | AT-03 run 2: `main` at `1b3e88a` (after PR #10, all four modules merged); other tests: see their sections |
-| Date of the final run | AT-03 run 2: 29-11-2026 14:28 UTC (17:28 Türkiye time) |
+| Build | AT-03 run 2: `main` at `1b3e88a` (after PR #10, all four modules merged); AT-01 and AT-04: `main` at `ce92d1b` plus the UC1 fix `1945a7a` (branch `docs/furkan-pa3`); other tests: see their sections |
+| Date of the final run | AT-03 run 2: 29-11-2026 14:28 UTC (17:28 Türkiye time); AT-01 and AT-04: 29-11-2026 15:07 UTC (18:07 Türkiye time) |
 | Browser | Chrome (desktop, 1280 × 800) |
 | Testers | Each scenario is tested by its owner: AT-01 and AT-04 Furkan, AT-02 Enis, AT-03 Efe |
 
@@ -58,10 +58,10 @@ Result values: **Pass** (all steps pass), **Fail** (at least one step fails), **
 
 | Test | Scenario | Criteria | Result | Main issue |
 |---|---|---|---|---|
-| AT-01 | UC1 — Register, verify & log in | AC-1.x | <!-- TODO: Furkan --> | |
+| AT-01 | UC1 — Register, verify & log in | AC-1.1 – AC-1.8 | **Pass** (29-11-2026 15:07 UTC, Docker: 9/9 steps, 32/32 API checks) | Defect D1 (empty verification token → `500`) found in a preliminary run and fixed in `1945a7a` before the final run (§3.1) |
 | AT-02 | UC2 — Create and manage a post | AC-2.1–AC-2.9 | **Run 2 API/session checks Pass; full acceptance pending** | UC1 login/session blocker cleared; deployed PostgreSQL/browser/image-persistence checks remain |
 | AT-03 | UC3 — Search the feed and contact the author | AC-3.1 – AC-3.10 | **Pass** (run 2, 29-11-2026 14:28 UTC: 16/16 steps) | Run 1 was blocked by missing UC1/UC2 functions (§3.3); one observation outside UC3 (unread counter, FR-21) |
-| AT-04 | UC4 — Report, auto-hide, admin review | AC-4.x | <!-- TODO: Furkan --> | |
+| AT-04 | UC4 — Report, auto-hide, admin review | AC-4.1 – AC-4.8 | **Pass** (29-11-2026 15:07 UTC, Docker: 10/10 steps, 41/41 API checks) | No defect; FR-22 e-mail to the author after an admin action not yet wired (outside UC4, §3.4) |
 
 ---
 
@@ -69,7 +69,21 @@ Result values: **Pass** (all steps pass), **Fail** (at least one step fails), **
 
 ### 2.1 AT-01 — UC1
 
-<!-- TODO: Furkan — result per step, issues encountered. -->
+**Final run — 29-11-2026 15:07 UTC (18:07 Türkiye time).** `main` at `ce92d1b` plus the UC1 fix `1945a7a`, deployed with `./scripts/deploy.sh` (Deployment Plan §2.2) on a **fresh database** (no Docker volumes existed before), `.env` with `ADMIN_EMAIL=at.admin@etu.edu.tr`, `ADMIN_PASSWORD=AdminDemo2026` (test values) and `MAIL_ENABLED=false`. All three containers were up and `db` healthy ([`logs/AT-01-run/compose-ps.txt`](logs/AT-01-run/compose-ps.txt)). Executed through the nginx frontend `http://localhost:8081` with [`scripts/acceptance-uc1-uc4.sh`](../../scripts/acceptance-uc1-uc4.sh) (`curl`; every check is logged as `[expected …: OK/MISMATCH]`) and in Chrome (1280 × 800, Turkish UI) for the UI checks. Verification links were read from `docker compose logs backend`.
+
+| Step | Criteria | Observed result | Result |
+|---|---|---|---|
+| 1 Non-university domains | AC-1.1 | `ali@gmail.com`, `a@etu.edu.tr.example.com`, `a@mail.etu.edu.tr` → `400` "A verified university e-mail address is required"; login as `ali@gmail.com` → `401`. UI: "Doğrulanmış bir üniversite e-posta adresi (@etu.edu.tr) gereklidir." ([screenshot](logs/AT-01-run/AT-01-step1-register-gmail-rejected.jpg)) | **Pass** |
+| 2 Password policy | AC-1.2 | `short1A`, `alllowercase1`, `NoDigitsHere` → `400` each; UI checklist shows the missing rule | **Pass** |
+| 3 Register A, duplicate, login before verification | AC-1.2, AC-1.3 | `201` "Verification e-mail sent. Please check your inbox."; `AT.Author@etu.edu.tr` → `409` "E-mail address is already registered"; login → `403` "Please verify your e-mail address first" | **Pass** |
+| 4 Verification link | AC-1.4 | Backend log: `E-mail not sent (SMTP disabled). To: a***@etu.edu.tr …` with the link `http://localhost:8081/verify?token=…`; unknown token → `400`; the link → `200` "E-mail verified. You can now log in."; same link again → `400`. Database: only the 64-character SHA-256 hash is stored, `expires_at − created_at` = 24 h, `used_at` set | **Pass** |
+| 5 Login and own profile | AC-1.5, AC-1.6 | `200` `{"email":"at.author@etu.edu.tr","displayAlias":"WisePanda285","role":"STUDENT","status":"ACTIVE",…}`; through nginx `Set-Cookie: SESSION=…; Path=/; HttpOnly; SameSite=Lax`; `/api/auth/me` → `200`, same alias; a row in `spring_session` with `principal_name` = user id | **Pass** |
+| 6 Second student B | AC-1.5 | Alias `BoldTiger993` ≠ `WisePanda285`; all 8 aliases in `users` are different and match the pattern; none contains a part of an e-mail address. The UI header after login shows only `BoldTiger993` ([screenshot](logs/AT-01-run/AT-01-step6-feed-alias.jpg)) | **Pass** |
+| 7 Lockout | AC-1.7 | Attempts 1–4 → `401` "Invalid e-mail or password"; 5th → `423` "Account locked. Try again in 15 minutes."; correct password → `423`. Database: C `status = LOCKED`, `failed_login_attempts = 5`. UI: "Hesabınız geçici olarak kilitlendi. Lütfen 15 dakika sonra tekrar deneyin." ([screenshot](logs/AT-01-run/AT-01-step7-login-locked.jpg)) | **Pass** |
+| 8 No session / CSRF / logout | AC-1.8 | `/api/auth/me` and `/api/posts` without session → `401` "Please log in to continue."; logout without `X-XSRF-TOKEN` → `403`; with it → `204`; old cookie on `/me` → `401`. In the UI, logout followed by a new login without reloading the page also worked (fresh CSRF token after logout) | **Pass** |
+| 9 Time-based rules | AC-1.4, AC-1.7 | `AuthServiceImplTest` (CI and local `mvn -B verify`): link at +24 h → `410`; lock at +14 min still `423`, at +15 min login succeeds | **Pass** |
+
+**Result of AT-01: Pass** — all 9 steps and all 8 criteria (AC-1.1 – AC-1.8). Passwords are stored as BCrypt hashes with work factor 12 (`$2a$12$…`, [`logs/AT-04-run/AT-01-AT-04-db-state.txt`](logs/AT-04-run/AT-01-AT-04-db-state.txt)).
 
 ### 2.2 AT-02 — UC2
 
@@ -180,7 +194,23 @@ The first execution of run 2 (14:27 UTC) reported steps 15 and 16 as failed alth
 
 ### 2.4 AT-04 — UC4
 
-<!-- TODO: Furkan — result per step, issues encountered. -->
+**Final run — 29-11-2026 15:07 UTC, same Docker deployment and database as AT-01 (§2.1), directly after it.** API steps with `scripts/acceptance-uc1-uc4.sh` through nginx, UI steps in Chrome (1280 × 800, Turkish UI), database checks with `docker compose exec db psql`.
+
+| Step | Criteria | Observed result | Result |
+|---|---|---|---|
+| Preconditions | — | D, E, F, G registered, verified and logged in (`201`/`200`/`200`); A created P "Found AirPods case" and P2 "Found calculator" (`201`); ADM (created from `ADMIN_EMAIL` at startup, log: `Administrator account created with alias BlueDolphin413`) logged in | Done |
+| 1 First report | AC-4.1 | `201` `{"reportId":1,"postId":1,"reason":"FRAUD","createdAt":…}` — no count, no hidden flag; reason `NOT_A_REASON` → `400` | **Pass** |
+| 2 Duplicate report | AC-4.2 | `409` "You have already reported this post."; in the UI the report dialog shows "Bu ilanı daha önce şikayet ettiniz." ([screenshot](logs/AT-04-run/AT-04-step2-duplicate-report.jpg)); still one row for B in `reports` | **Pass** |
+| 3 Reports 2 and 3 | AC-4.3 | `201`, `201`; B opens P → `200`, `"status":"ACTIVE"` | **Pass** |
+| 4 4th report | AC-4.3, AC-4.4 | E → `201`; B opens P → `404`; B searches `AirPods` → `200` with 0 results; author A opens P → `200`, `"status":"HIDDEN"`; F reports P → `404`. Backend log: `Post 1 hidden after 4 unique reports; waiting for administrator review` | **Pass** |
+| 5 Student calls admin API | AC-4.6 | `403` "You do not have permission to perform this action." | **Pass** |
+| 6 Admin queue | AC-4.1, AC-4.5 | `200`; first entry P: `"status":"HIDDEN"`, `"openReportCount":4`, `"alert":true`, four reports with `reporterAlias` only; stored comment "Asks for a deposit before returning the item." (`<b>` tags removed). UI: "Otomatik gizlendi (>3 şikayet)" on top of the queue ([screenshot](logs/AT-04-run/AT-04-step6-admin-queue-alert.jpg), taken with a second post hidden the same way, because P had already been restored by the API run) | **Pass** |
+| 7 RESTORE | AC-4.7 | API: `200` `"status":"ACTIVE"`, `"openReportCount":0`, `"alert":false`, every report `"reviewed":true`; B opens P → `200`. UI: "Geri Yükle" → "#3 numaralı ilan için 'Geri Yükle' işlemi uygulandı.", open reports 0 ([screenshot](logs/AT-04-run/AT-04-step7-admin-restore.jpg)) | **Pass** |
+| 8 REMOVE | AC-4.7 | D reports P2 → `201`; REMOVE → `204`; B opens P2 → `404`; P2 no longer in `posts` | **Pass** |
+| 9 Suspension | AC-4.8 | Suspend A → `200` `"status":"SUSPENDED"`; A's existing session: `/api/auth/me` → `401`; A's login → `403` "Your account is suspended"; unsuspend → `200` ACTIVE; A's login → `200` | **Pass** |
+| 10 Audit log and privacy | AC-4.6 | Audit log `200` with RESTORE, REMOVE, SUSPEND, UNSUSPEND, each with `actorId` 1 (ADM) — same four rows in `audit_log`; regex search of all AT-04 responses except A's own login profile: **0** e-mail addresses | **Pass** |
+
+**Result of AT-04: Pass** — all 10 steps and all 8 criteria (AC-4.1 – AC-4.8).
 
 ---
 
@@ -188,7 +218,28 @@ The first execution of run 2 (14:27 UTC) reported steps 15 and 16 as failed alth
 
 ### 3.1 AT-01
 
-<!-- TODO: Furkan -->
+AT-01 passed in the final run. One defect was found while the test was being prepared and fixed before that run.
+
+**Defect D1 — empty verification token returned `500`.**
+
+| Item | Description |
+|---|---|
+| Found | Preliminary run of the AT-01 steps on the same code before the Docker run (29-11-2026 14:34 UTC) |
+| Observed | `GET /api/auth/verify?token=` → `500` `{"status":500,"error":"Internal Server Error"}`; backend log: `ConstraintViolationException: verify.token: boş değer olamaz` |
+| Expected | `400` with the invalid-link message (AC-1.4) |
+| Cause | `AuthController.verify` checks the parameter with `@NotBlank`. A failed method-parameter check throws `ConstraintViolationException`, which Spring does not turn into `400` by itself, and the auth controller had no handler for it (the post/admin controllers have their own, `PostApiErrors`) |
+| Effect | No security impact (nothing is changed, no data in the response), but a user who opens a broken link sees a server error instead of "This verification link is invalid or has already been used." |
+| Fix | `1945a7a`: an `@ExceptionHandler` in `AuthController` returns `400` Problem Details with that message; regression check in `AuthFlowIntegrationTest` |
+| Retest | Final run: the empty-token case is part of the automated suite; all 76 backend tests pass on the tested build (`mvn -B verify`, 0 failures) |
+
+The automated tests had not found D1 because they always sent a non-empty token. The acceptance test found it because it uses the real HTTP path with malformed input.
+
+**Other observations**
+
+- **Time-based rules.** The 24-hour link and the 15-minute lock cannot be waited for in a demo run. They are accepted on the basis of `AuthServiceImplTest`, which uses a controllable clock on the same code path and runs in CI on every pull request (step 9). The database confirms the stored values: `expires_at` is exactly 24 hours after registration, and the locked account has `locked_until` set.
+- **Session storage.** Sessions are rows in `spring_session` in PostgreSQL, indexed by user id; this is what makes the immediate end of a suspended user's session in AT-04 step 9 possible.
+- **Startup warnings.** On the empty database, Hibernate logs `WARN … constraint "…" of relation "…" does not exist, skipping` while it creates the schema ([`logs/AT-01-run/AT-01-AT-04-backend-log.txt`](logs/AT-01-run/AT-01-AT-04-backend-log.txt)). These are PostgreSQL notices from `ddl-auto: update` on first start, not errors; they do not appear on later starts.
+- **Not covered by AT-01:** a real SMTP delivery. The demo uses `MAIL_ENABLED=false` (Deployment Plan §3.5.1); sending is covered by `NotificationServiceImplTest` with a mocked mail gateway, and a real mailbox needs only the `SMTP_*` settings.
 
 ### 3.2 AT-02
 
@@ -234,7 +285,13 @@ The messaging part itself showed **no defect**: the only step that could run (st
 
 ### 3.4 AT-04
 
-<!-- TODO: Furkan -->
+AT-04 passed without a defect. Points from the run:
+
+- **Threshold boundary.** The post stayed visible after the 3rd unique report and was hidden by the 4th, matching FR-26 ("more than three") and Design Document §2.2.4. The count, the insert and the status change run in one transaction under a row lock on the post (`SELECT … FOR UPDATE` in PostgreSQL), so the result does not depend on the order or timing of the reports. Concurrent duplicates are additionally stopped by the `UNIQUE(post_id, reporter_id)` constraint, checked in `ReportServiceIntegrationTest`.
+- **Three modules on one build.** The scenario crosses the report module and suspension in auth (Furkan) and the post moderation and admin service (Enis). The run shows that they work together on the deployed system: the hidden state set by the report module is respected by the post module's feed, search and detail, and the admin restore marks the reports reviewed, which resets the counter used by the report module.
+- **Immediate effect of suspension.** The suspended user's already open session stopped working at once (step 9), because suspension deletes the user's rows in `spring_session`. This is the reason server-side sessions were chosen over JWT (Design Document §4.1.3).
+- **Test design.** Account C is locked on purpose by AT-01, so AT-04 uses separate reporters D–G; this is stated in the preconditions (Acceptance Tests §4.4).
+- **Not covered:** the FR-22 notification e-mail to the author after an admin action. `NotificationService.notifyModerationAction` exists, but the admin module does not call it yet. FR-22 is a Should requirement outside the four demo scenarios; proposed as a follow-up for the admin module (T3.10).
 
 ---
 
@@ -278,7 +335,27 @@ HTTP/1.1 400
 
 Enis evidence: [`logs/AT-02-test-summary.txt`](logs/AT-02-test-summary.txt), [`logs/AT-02-maven-verify.txt`](logs/AT-02-maven-verify.txt). The latter includes the unmocked 501 login/401 guest observations. No screenshot is fabricated for a blocked UI run.
 
-<!-- TODO: Furkan — add logs/screenshots of AT-01 and AT-04. -->
+Furkan evidence — AT-01 and AT-04 final run on the Docker deployment (§2.1, §2.4):
+
+| File | Content |
+|---|---|
+| [`logs/AT-01-run/AT-01-api-run.txt`](logs/AT-01-run/AT-01-api-run.txt) | Every AT-01 request and response through nginx with expected/observed status (32 checks, 0 mismatches); session cookie values redacted |
+| [`logs/AT-04-run/AT-04-api-run.txt`](logs/AT-04-run/AT-04-api-run.txt) | Every AT-04 request and response (41 checks, 0 mismatches): reports, queue before/after RESTORE, REMOVE, suspension, audit log, e-mail regex result |
+| [`logs/AT-04-run/AT-01-AT-04-db-state.txt`](logs/AT-04-run/AT-01-AT-04-db-state.txt) | PostgreSQL after the run (`psql`): users (alias, role, status, failed attempts, BCrypt prefix — no e-mail column selected), allowed domains, verification-token hashes and 24 h lifetime, posts, reports (`reviewed`), sessions per user, audit log |
+| [`logs/AT-01-run/AT-01-AT-04-backend-log.txt`](logs/AT-01-run/AT-01-AT-04-backend-log.txt) | `docker compose logs backend` filtered: startup, allowed domain, administrator creation, verification e-mails in demo mode (masked recipient, token redacted), "Post … hidden after 4 unique reports", startup warnings |
+| [`logs/AT-01-run/compose-ps.txt`](logs/AT-01-run/compose-ps.txt) | Container status during the run |
+| [`logs/AT-01-run/maven-verify-summary.txt`](logs/AT-01-run/maven-verify-summary.txt) | `mvn -B verify` of the tested build: 76 tests, 0 failures, per test class |
+| `logs/AT-01-run/AT-01-step1-…`, `-step6-…`, `-step7-….jpg` | UI: domain rejected (AC-1.1), alias in the header after login (AC-1.5), locked account (AC-1.7) |
+| `logs/AT-04-run/AT-04-step2-…`, `-step6-…`, `-step7-….jpg` | UI: duplicate report (AC-4.2), queue with the auto-hide alert (AC-4.5), restore (AC-4.7) |
+| [`../../scripts/acceptance-uc1-uc4.sh`](../../scripts/acceptance-uc1-uc4.sh) | Script that produced both `api-run` logs; can be re-run on any fresh deployment |
+
+Excerpt from `AT-04-api-run.txt` (step 6):
+
+```text
+### [ADM] GET /api/admin/reports?page=0
+HTTP 200  [expected 200: OK]
+{"content":[{"postId":1,"title":"Found AirPods case","status":"HIDDEN","authorId":2,"authorAlias":"WisePanda285","openReportCount":4,"alert":true,"reports":[{"reportId":1,"reason":"FRAUD","comment":"Asks for a deposit before returning the item.","reporterAlias":"BoldTiger993","reviewed":false, …
+```
 
 ---
 
@@ -290,10 +367,11 @@ R = Responsible (ran the test / wrote the section), C = Contributed / reviewed.
 |---|:-:|:-:|:-:|:-:|
 | Document structure, §1 test run information and summary | | R | | |
 | Contributors list and Table of Contents | | | | |
-| AT-01 run, results and analysis | | | | |
+| AT-01 run, results and analysis | R | | | |
 | AT-02 run, results and analysis | | | R | |
 | AT-03 run, results and analysis | | R | | |
-| AT-04 run, results and analysis | | | | |
+| AT-04 run, results and analysis | R | | | |
 | 4 Logs and Outputs (AT-03 and deployment logs) | | R | | |
+| 4 Logs and Outputs (AT-01/AT-04 run logs, database state, screenshots, acceptance script) | R | | | |
 
 | AT-02 automated evidence and integration blockers | | | R | |
