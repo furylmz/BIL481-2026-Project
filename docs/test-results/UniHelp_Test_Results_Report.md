@@ -59,7 +59,7 @@ Result values: **Pass** (all steps pass), **Fail** (at least one step fails), **
 | Test | Scenario | Criteria | Result | Main issue |
 |---|---|---|---|---|
 | AT-01 | UC1 — Register, verify & log in | AC-1.x | <!-- TODO: Furkan --> | |
-| AT-02 | UC2 — Create and manage a post | AC-2.1–AC-2.9 | **Fail (blocked)** for full demo; automated module checks pass | UC1 login remains 501; no trusted production principal/session can be issued yet |
+| AT-02 | UC2 — Create and manage a post | AC-2.1–AC-2.9 | **Run 2 API/session checks Pass; full acceptance pending** | UC1 login/session blocker cleared; deployed PostgreSQL/browser/image-persistence checks remain |
 | AT-03 | UC3 — Search the feed and contact the author | AC-3.1 – AC-3.10 | **Pass** (run 2, 29-11-2026 14:28 UTC: 16/16 steps) | Run 1 was blocked by missing UC1/UC2 functions (§3.3); one observation outside UC3 (unread counter, FR-21) |
 | AT-04 | UC4 — Report, auto-hide, admin review | AC-4.x | <!-- TODO: Furkan --> | |
 
@@ -73,7 +73,7 @@ Result values: **Pass** (all steps pass), **Fail** (at least one step fails), **
 
 ### 2.2 AT-02 — UC2
 
-**Enis run — 29-11-2026**, code snapshot `ba05d0f`, based on main `fe58d30`. This is a local Java 25 / Maven run with H2 (PostgreSQL mode) and private test files; the code targets Java 21. No Docker/browser or production PostgreSQL run is claimed.
+**Run 1 (historical), Enis — 29-11-2026**, code snapshot `ba05d0f`, based on main `fe58d30`. This is a local Java 25 / Maven run with H2 (PostgreSQL mode) and private test files; the code targets Java 21. No Docker/browser or production PostgreSQL run is claimed.
 
 **Full-demo AT-02 result: Fail (blocked).** The unmocked diagnostic (`PostDemoReadinessTest`) observed `POST /api/auth/login` → 501 (auth stub) and unauthenticated `GET /api/posts` → 401. Real UC1 login/session preconditions cannot be satisfied, so a passing full UI scenario cannot be reported.
 
@@ -95,6 +95,25 @@ Result values: **Pass** (all steps pass), **Fail** (at least one step fails), **
 Admin supporting checks also pass: student denied, admin queue/restore marks reports reviewed, removal deletes the post, audit records produced. Suspension is tested only as an AuthService delegation; actual session invalidation/login rejection still depends on Furkan.
 
 JaCoCo: post package 196/207 lines (94.7%), admin package 62/64 (96.9%) in this run. Coverage includes fixtures exercised by supporting checks; it is not proof of full end-to-end acceptance.
+
+#### Run 2 — real HTTP sessions, 29-11-2026 17:56 TRT (UTC+03:00)
+
+Tested main snapshot `01b085c` with the new `PostSessionHttpIntegrationTest`. The local `mvn -B -f backend/pom.xml verify` run finished at 17:56:50 TRT with **76 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS**. The new test starts an embedded HTTP server on a random port, uses separate cookie stores for two students and a guest, and exercises the real auth, JDBC sessions, CSRF filter, post and messaging services. Its database is H2 in PostgreSQL mode. Verification tokens are captured from registration events by test configuration.
+
+| Action | Observed result |
+|---|---|
+| Register, verify and log in A and B | Each returns 201, 200 and 200; authenticated `/me` returns 200 |
+| Guest feed | 401 |
+| A creates a post; B reads detail | 201 and 200; detail has authorAlias and no authorId/email |
+| B edits, deletes or resolves A's post | Each returns 403; persisted title remains unchanged |
+| A edits and resolves twice | Each returns 200; RESOLVED persisted |
+| B loads default feed | 200; resolved post excluded |
+| B attempts contact on resolved post | 409 with a valid first-message request |
+| A deletes the post | 204; post row absent |
+
+**Run 2 API/session result: Pass.** The historical 501 login blocker is cleared. Existing image, input-boundary and access-control module tests also pass in the 76-test suite. Full AT-02 acceptance still requires the deployed PostgreSQL/browser run, including image persistence across restart, XSS execution checks and the Resolved UI state. These checks were not performed in this local run.
+
+The first attempt failed because the new test sent an empty conversation request, which correctly returned 400. Supplying the required JSON `content` field corrected the test and produced the expected 409. Raw successful output is committed as [AT-02-run2-maven-verify.txt](logs/AT-02-run2-maven-verify.txt).
 
 ### 2.3 AT-03 — UC3
 
@@ -182,6 +201,8 @@ Remaining blockers: merge real UC1, agree its principal representation with `Cur
 **Post-merge regression run — 29-11-2026 16:43 Europe/Istanbul.** Integrated main `f5f1e5d` (Efe messaging and PA-3 documents) with Enis's branch. Maven verify: **50 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS**. The initial 26-case run above remains historical evidence for `ba05d0f`.
 
 The merge preserved both the message encryption key and the post-image directory/volume. Duplicate YAML mappings introduced by automatic merging were consolidated. Post/admin callers now depend on `PostService` rather than its concrete implementation, so Efe's interface-based messaging integration fixtures can substitute the service correctly. No messaging test was disabled or weakened. Full UI/session acceptance is still blocked by the unimplemented UC1 boundary. Raw output: [`logs/AT-02-merged-main-verify.txt`](logs/AT-02-merged-main-verify.txt).
+
+**Run 2 update.** Real registration, verification, session issuance and UC2 access now work together over HTTP. The current remaining acceptance work is the deployed PostgreSQL/browser/image-persistence run described in §2.2. The blocker statements above describe the historical runs.
 
 ### 3.3 AT-03
 

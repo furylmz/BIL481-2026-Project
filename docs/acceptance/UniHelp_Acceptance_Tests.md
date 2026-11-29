@@ -198,7 +198,7 @@ Each test uses the template below.
 | 11 | As guest, call posts with/without a forged X-User-Id header; use a suspended fixture principal. | 401 for guest/header; 403 for inactive/suspended account. | AC-2.9 |
 | 12 | As A delete a post with one image, report and conversation/message fixtures. | 204; post and related data/files gone. | AC-2.4 |
 
-**Execution record:** see Test Results Report §2.2. The automated test uses trusted servlet-principal fixtures and mocked AuthService alias lookups, not real login/session issuance. Steps needing UC1, a browser or integrated messaging cannot be accepted solely on that evidence.
+**Execution record:** see Test Results Report §2.2. Run 2 adds real HTTP registration/verification/login, cookie sessions, CSRF and owner/other-student post operations through `PostSessionHttpIntegrationTest`; all 76 backend tests pass. The full deployed PostgreSQL/browser run remains pending. The following fixture limitation describes the original module tests. The automated test uses trusted servlet-principal fixtures and mocked AuthService alias lookups, not real login/session issuance. Steps needing UC1, a browser or integrated messaging cannot be accepted solely on that evidence.
 
 ### 4.3 AT-03 — UC3: Find a lost item and contact its author anonymously
 
