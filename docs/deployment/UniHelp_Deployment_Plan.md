@@ -283,7 +283,20 @@ The SPA calls the API with the relative base path `/api` (`frontend/src/api/unih
 
 #### 3.5.2 Posts, images and database (Enis)
 
-<!-- TODO: Enis — image storage location/volume for post images (FR-10), any database seed data used for the demo. -->
+| Configuration | Actual Enis implementation |
+|---|---|
+| Image path | `POST_IMAGE_DIRECTORY` maps to `unihelp.posts.image-directory`; default `./data/post-images` relative to backend working directory. Docker sets `/app/data/post-images`. |
+| Persistence | Backend mounts named volume `post-images:/app/data/post-images`; PostgreSQL retains its separate `db-data` volume. Rebuild/restart must preserve both volumes. |
+| Upload envelope | Spring multipart max-file-size `5MB`, max-request-size `6MB`; service enforces the FR-10 decimal byte ceiling of 5,000,000, independently of the transport envelope. Existing nginx `6m` from Efe's branch allows JSON overhead. |
+| Image validation | One part only; declared JPEG/PNG must match decodable content. Dimension ceiling 20 million pixels prevents excessive decode allocation. Files are re-encoded (discarding original metadata) and stored with random server-generated names; client filenames are never paths. |
+| Image delivery | Authenticated `GET /api/posts/{id}/image`, subject to the same detail visibility checks, correct media type, `nosniff` and private/no-store headers. The directory is not a public static resource. |
+| File transactions | New file is removed on DB rollback; replaced/deleted file is removed after commit. Unexpected filesystem cleanup failures are logged for operator retry. Ordinary restart does not automatically reconcile old orphan files. |
+| Database | JPA creates/maps post/image/audit fields and indexes with existing schema configuration. `post_images.post_id` is unique; report uniqueness is unchanged. No invented production benchmark or applied external SQL migration is claimed. |
+| Demo seed | No default privileged account or automatic production seed is added. Create A/B/admin via the integrated auth/setup process. Tests create synthetic users/posts/reports in H2, not in the demo database. |
+
+**Auth handoff:** `CurrentActor` accepts only `HttpServletRequest.getUserPrincipal()` whose name is the numeric persisted user id, and rechecks ACTIVE/ADMIN against the database. Furkan must establish this trusted principal after session authentication (or adapt this one boundary to his principal type) and enforce session/CSRF security. Headers/form fields cannot establish identity. `UserQuery.getDisplayAlias` and `AuthService.setSuspended` must be implemented by UC1; the latter must invalidate sessions. No replacement authentication is shipped by Enis.
+
+**Integration status:** this module was tested locally on H2 plus filesystem. Docker is unavailable on this host; no new container deployment is claimed. The parent deployment text and frontend/nginx setup are Efe's draft, imported from `origin/docs/efe-pa3` (3379357); that prerequisite is now integrated from main `f5f1e5d`; retain both message encryption and image-volume settings when deploying the integrated final main.
 
 #### 3.5.3 Frontend (Taha)
 
@@ -365,7 +378,7 @@ R = Responsible (wrote the section / did the task), C = Contributed / reviewed.
 | 2 Deployment Process (incl. `scripts/deploy.sh`) | | R | | |
 | 3.1–3.4 Services, environment, backend and proxy configuration | | R | | |
 | 3.5.1 Authentication, sessions and e-mail configuration | | | | |
-| 3.5.2 Posts, images and database configuration | | | | |
+| 3.5.2 Posts, images and database configuration | | | R | |
 | 3.5.3 Frontend configuration | | | | |
 | 3.6 Configuration changes | | R | | |
 | 4 Logs and Outputs (trial deployment) | | R | | |

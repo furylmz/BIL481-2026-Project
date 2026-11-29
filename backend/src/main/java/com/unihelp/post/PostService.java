@@ -9,7 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * PA-2 contract; business logic is implemented in T3.2/T3.5.
+ * UC2 and feed/search contract implemented by PostServiceImpl.
  * All operations require a verified, active user from the security context.
  * Mutations sanitize all text (FR-13), validate category/subtype and image (FR-09/10).
  * Update/delete/resolve reject a non-author with HTTP 403 before writing (FR-11/12).
@@ -17,6 +17,10 @@ import org.springframework.web.multipart.MultipartFile;
  * Responses expose authorAlias only, never authorId or e-mail (NFR-04).
  */
 public interface PostService extends PostQuery {
+    record ImageContent(byte[] bytes, String mediaType) { }
+    ImageContent image(Long postId, Long currentUserId);
+    /** Internal deletion primitive: callers must authorize and lock the post first. */
+    void remove(Post post);
     PostDetailDto create(Long currentUserId, PostWriteRequest request, MultipartFile image);
     PostDetailDto getDetail(Long postId, Long currentUserId);
     PostDetailDto update(Long postId, Long currentUserId, PostWriteRequest request, MultipartFile image);

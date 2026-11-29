@@ -28,20 +28,21 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-/** REST contract for UC2 and the feed/search part of UC3; PA-2 stubs only. */
+/** REST contract for UC2 and the feed/search part of UC3; PA-3 implementation. */
 @RestController
 @RequestMapping("/api/posts")
 @Validated
 public class PostController {
     private final PostService postService;
+    private final com.unihelp.common.CurrentActor actor;
 
-    public PostController(PostService postService) { this.postService = postService; }
+    public PostController(PostService postService, com.unihelp.common.CurrentActor actor) { this.postService = postService; this.actor = actor; }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public PostDetailDto create(@Valid @RequestPart("post") PostWriteRequest request,
-                               @RequestPart(value = "image", required = false) MultipartFile image) {
-        return postService.create(currentUserId(), request, image);
+                               @RequestPart(value = "image", required = false) java.util.List<MultipartFile> image) {
+        return postService.create(currentUserId(), request, singleImage(image));
     }
 
     @GetMapping("/{id}")
@@ -52,8 +53,8 @@ public class PostController {
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public PostDetailDto update(@PathVariable("id") Long postId,
                                @Valid @RequestPart("post") PostWriteRequest request,
-                               @RequestPart(value = "image", required = false) MultipartFile image) {
-        return postService.update(postId, currentUserId(), request, image);
+                               @RequestPart(value = "image", required = false) java.util.List<MultipartFile> image) {
+        return postService.update(postId, currentUserId(), request, singleImage(image));
     }
 
     @DeleteMapping("/{id}")
@@ -63,6 +64,13 @@ public class PostController {
     @PatchMapping("/{id}/resolve")
     public PostDetailDto resolve(@PathVariable("id") Long postId) {
         return postService.resolve(postId, currentUserId());
+    }
+
+    @GetMapping("/{id}/image")
+    public org.springframework.http.ResponseEntity<byte[]> image(@PathVariable("id") Long id) {
+        PostService.ImageContent image = postService.image(id, currentUserId());
+        return org.springframework.http.ResponseEntity.ok().contentType(MediaType.parseMediaType(image.mediaType()))
+                .header("X-Content-Type-Options", "nosniff").header("Cache-Control", "private, no-store").body(image.bytes());
     }
 
     @GetMapping
@@ -76,13 +84,19 @@ public class PostController {
             @RequestParam(value = "to", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
             @RequestParam(value = "page", defaultValue = "0") @Min(0) int page) {
-        currentUserId(); // Replace with the auth boundary in Sprint 1; no anonymous reads.
+        currentUserId();
         return postService.search(new PostSearchCriteria(keyword, category, subtype, status, from, to),
                 PageRequest.of(page, 20, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
     }
 
+    private MultipartFile singleImage(java.util.List<MultipartFile> image) {
+        if (image == null || image.isEmpty()) return null;
+        if (image.size() > 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At most one image is allowed");
+        return image.get(0);
+    }
+
     /** No caller-supplied author id is accepted; Furkan integrates the authenticated principal. */
     private Long currentUserId() {
-        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Authentication integration pending (T3.1)");
+        return actor.userId();
     }
 }
