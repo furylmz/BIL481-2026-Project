@@ -84,7 +84,7 @@ public class PostController {
             @RequestParam(value = "to", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
             @RequestParam(value = "page", defaultValue = "0") @Min(0) int page) {
-        currentUserId();
+        currentUserId(); // No anonymous reads: the feed requires a logged-in student.
         return postService.search(new PostSearchCriteria(keyword, category, subtype, status, from, to),
                 PageRequest.of(page, 20, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
     }
@@ -95,7 +95,10 @@ public class PostController {
         return image.get(0);
     }
 
-    /** No caller-supplied author id is accepted; Furkan integrates the authenticated principal. */
+    /**
+     * No caller-supplied author id is accepted; the id comes from the authenticated session (UC1).
+     * CurrentActor reads the session principal set by the auth module and also requires an ACTIVE account.
+     */
     private Long currentUserId() {
         return actor.userId();
     }

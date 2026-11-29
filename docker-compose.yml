@@ -23,6 +23,19 @@ services:
       DB_PASSWORD: unihelp
       POST_IMAGE_DIRECTORY: /app/data/post-images
       MESSAGE_ENCRYPTION_KEY: "${MESSAGE_ENCRYPTION_KEY:?Set MESSAGE_ENCRYPTION_KEY in .env (openssl rand -base64 32)}"
+      # UC1 authentication (FR-01, FR-03) and the optional demo administrator (UC4). See .env.example.
+      ALLOWED_EMAIL_DOMAINS: "${ALLOWED_EMAIL_DOMAINS:-etu.edu.tr}"
+      ADMIN_EMAIL: "${ADMIN_EMAIL:-}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      # Verification and notification e-mails (FR-03, FR-22). With MAIL_ENABLED=false the e-mail
+      # text, including the verification link, is written to the backend log instead.
+      APP_BASE_URL: "${APP_BASE_URL:-http://localhost:8081}"
+      MAIL_ENABLED: "${MAIL_ENABLED:-false}"
+      MAIL_FROM: "${MAIL_FROM:-UniHelp <no-reply@unihelp.local>}"
+      SMTP_HOST: "${SMTP_HOST:-localhost}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_USERNAME: "${SMTP_USERNAME:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
     volumes:
       - post-images:/app/data/post-images
     ports:

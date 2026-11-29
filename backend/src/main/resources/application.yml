@@ -18,6 +18,24 @@ spring:
     # (Design Document §2.3.1); the frontend reads this field.
     problemdetails:
       enabled: true
+  session:
+    # Server-side sessions in PostgreSQL (Design Document §4.1.3); tables are created on start-up.
+    jdbc:
+      initialize-schema: always
+    timeout: 60m
+  mail:
+    # SMTP server for verification (FR-03) and notification (FR-22) e-mails. Only used when
+    # unihelp.mail.enabled is true; otherwise e-mails are written to the log (demo mode).
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:true}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 
 unihelp:
   message:
@@ -26,6 +44,28 @@ unihelp:
     encryption-key: ${MESSAGE_ENCRYPTION_KEY:}
   posts:
     image-directory: ${POST_IMAGE_DIRECTORY:./data/post-images}
+  auth:
+    # Initial content of the allowed_domains table (FR-01); exact match, comma separated.
+    allowed-domains: ${ALLOWED_EMAIL_DOMAINS:etu.edu.tr}
+    # BCrypt work factor (NFR-02).
+    bcrypt-strength: 12
+    # Optional administrator account created on start-up if it does not exist yet (FR-27, FR-28).
+    admin:
+      email: ${ADMIN_EMAIL:}
+      password: ${ADMIN_PASSWORD:}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:UniHelp <no-reply@unihelp.local>}
+    # Public address of the SPA; used to build the verification link (/verify?token=...).
+    app-base-url: ${APP_BASE_URL:http://localhost:8081}
 
 server:
   port: ${SERVER_PORT:8080}
+  # Behind nginx: trust X-Forwarded-Proto so the session cookie is Secure on HTTPS (NFR-01).
+  forward-headers-strategy: native
+  servlet:
+    session:
+      timeout: 60m
+      cookie:
+        http-only: true
+        same-site: lax

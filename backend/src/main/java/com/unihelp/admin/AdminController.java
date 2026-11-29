@@ -22,7 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * ADMIN-only REST contract for UC4 (Design Document §2.3.4); PA-3 implementation.
- * Spring Security restricts /api/admin/** to ROLE_ADMIN in T3.1.
+ * Spring Security restricts /api/admin/** to ROLE_ADMIN (SecurityConfig, T3.1).
  */
 @RestController
 @RequestMapping("/api/admin")
@@ -59,7 +59,10 @@ public class AdminController {
         return adminService.setSuspension(userId, request.suspended(), currentAdminId());
     }
 
-    /** The acting administrator comes from the security context, never from the body. */
+    /**
+     * The acting administrator comes from the security context, never from the body.
+     * SecurityConfig already limits /api/admin/** to ROLE_ADMIN; the role is checked again here.
+     */
     private Long currentAdminId() {
         return actor.adminId();
     }

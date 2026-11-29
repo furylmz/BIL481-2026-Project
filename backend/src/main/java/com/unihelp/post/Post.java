@@ -77,6 +77,14 @@ public class Post {
         this.updatedAt = createdAt;
     }
 
+    /**
+     * Automatic hiding after more than three unique reports (FR-26). updatedAt is not changed,
+     * because a moderation step is not an edit by the author.
+     */
+    public void hide() {
+        this.status = PostStatus.HIDDEN;
+    }
+
     /** Called only after service ownership and validation checks. */
     public void edit(PostCategory category, PostSubtype subtype, String title, String description, String location) {
         this.category = category;

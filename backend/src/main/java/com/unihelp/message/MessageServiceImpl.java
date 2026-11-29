@@ -14,6 +14,8 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,17 +44,31 @@ public class MessageServiceImpl implements MessageService {
     private final MessageEncryptor messageEncryptor;
     private final PostQuery postQuery;
     private final UserQuery userQuery;
+    /** Notifies the recipient by e-mail after commit (FR-22, notification module T3.7). */
+    private final ApplicationEventPublisher events;
 
+    /** Constructor without notifications, used by unit tests. */
     public MessageServiceImpl(ConversationRepository conversationRepository,
                               MessageRepository messageRepository,
                               MessageEncryptor messageEncryptor,
                               PostQuery postQuery,
                               UserQuery userQuery) {
+        this(conversationRepository, messageRepository, messageEncryptor, postQuery, userQuery, event -> { });
+    }
+
+    @Autowired
+    public MessageServiceImpl(ConversationRepository conversationRepository,
+                              MessageRepository messageRepository,
+                              MessageEncryptor messageEncryptor,
+                              PostQuery postQuery,
+                              UserQuery userQuery,
+                              ApplicationEventPublisher events) {
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.messageEncryptor = messageEncryptor;
         this.postQuery = postQuery;
         this.userQuery = userQuery;
+        this.events = events;
     }
 
     @Override
@@ -132,6 +148,10 @@ public class MessageServiceImpl implements MessageService {
         Message message = messageRepository.save(
                 new Message(conversation, senderId, encrypted.ciphertext(), encrypted.iv()));
         conversation.setLastMessageAt(message.getSentAt());
+        Long recipientId = senderId.equals(conversation.getInitiatorId())
+                ? conversation.getAuthorId()
+                : conversation.getInitiatorId();
+        events.publishEvent(new NewMessageEvent(conversation.getId(), recipientId));
         return message;
     }
 

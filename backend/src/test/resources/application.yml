@@ -12,8 +12,23 @@ spring:
     # Same as src/main/resources/application.yml (this file replaces it in tests).
     problemdetails:
       enabled: true
+  session:
+    jdbc:
+      initialize-schema: always
+    timeout: 60m
 
 unihelp:
   message:
     # Test-only 32-byte key; never used outside automated tests.
     encryption-key: dGVzdC1rZXktZm9yLXVuaWhlbHAtdGVzdHMtb25seSE=
+  auth:
+    allowed-domains: etu.edu.tr
+    # Low work factor keeps the test suite fast; production uses 12.
+    bcrypt-strength: 4
+    admin:
+      email:
+      password:
+  mail:
+    enabled: false
+    from: UniHelp <no-reply@unihelp.local>
+    app-base-url: http://localhost:8081

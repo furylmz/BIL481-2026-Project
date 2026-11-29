@@ -22,12 +22,19 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.*;
 import org.springframework.mock.web.MockMultipartFile;
+import com.unihelp.auth.security.AuthenticatedUser;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-/** AT-02 API evidence: real post/admin services, H2 and filesystem, test principal and alias fixture.
+/** AT-02 API evidence: real post/admin services, H2 and filesystem, session principal (UC1 security filter chain with CSRF) and alias fixture.
  * Does not assert that registration, session security or the full browser demo is complete. */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -71,19 +78,30 @@ class PostAcceptanceIntegrationTest {
         ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), format, bytes);
         return new MockMultipartFile("image", "image." + format, "image/" + format, bytes.toByteArray());
     }
+    /** Logged-in session principal as created by the auth module (UC1), plus the CSRF token. */
+    RequestPostProcessor as(Long id) {
+        Role role = users.findById(id).orElseThrow().getRole();
+        var token = UsernamePasswordAuthenticationToken.authenticated(new AuthenticatedUser(id, role), null,
+                List.of(new SimpleGrantedAuthority("ROLE_" + role.name())));
+        return r -> csrf().postProcessRequest(authentication(token).postProcessRequest(r));
+    }
+    RequestPostProcessor asName(String name) {
+        var token = new TestingAuthenticationToken(name, null, "ROLE_STUDENT");
+        return r -> csrf().postProcessRequest(authentication(token).postProcessRequest(r));
+    }
     Long create() throws Exception {
         String body = mvc.perform(multipart("/api/posts").file(part(request("Lost blue umbrella")))
-                .principal(() -> author.toString())).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+                .with(as(author))).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return json.readTree(body).get("id").asLong();
     }
     @Test void authorCanCreateEditResolveAndDelete() throws Exception {
         Long id = create();
         mvc.perform(multipart("/api/posts/{id}", id).file(part(request("Updated umbrella title"))).with(r -> {r.setMethod("PUT"); return r;})
-                .principal(() -> author.toString())).andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Updated umbrella title"));
-        mvc.perform(patch("/api/posts/{id}/resolve",id).principal(() -> author.toString())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RESOLVED"));
-        mvc.perform(patch("/api/posts/{id}/resolve",id).principal(() -> author.toString())).andExpect(status().isOk());
-        mvc.perform(get("/api/posts").principal(() -> other.toString())).andExpect(jsonPath("$.totalElements").value(0));
-        mvc.perform(delete("/api/posts/{id}",id).principal(() -> author.toString())).andExpect(status().isNoContent());
+                .with(as(author))).andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Updated umbrella title"));
+        mvc.perform(patch("/api/posts/{id}/resolve",id).with(as(author))).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RESOLVED"));
+        mvc.perform(patch("/api/posts/{id}/resolve",id).with(as(author))).andExpect(status().isOk());
+        mvc.perform(get("/api/posts").with(as(other))).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(delete("/api/posts/{id}",id).with(as(author))).andExpect(status().isNoContent());
         assertFalse(posts.existsById(id));
     }
     @Test void nonAuthorGets403AndRowsAndImageRemainUnchanged() throws Exception {
@@ -92,9 +110,9 @@ class PostAcceptanceIntegrationTest {
         String key = images.findByPostId(detail.id()).orElseThrow().getStorageKey();
         byte[] bytes = Files.readAllBytes(IMAGE_ROOT.resolve(key));
         mvc.perform(multipart("/api/posts/{id}",detail.id()).file(part(request("Unauthorized changed title"))).file(picture("jpeg"))
-                .with(r -> {r.setMethod("PUT");return r;}).principal(() -> other.toString())).andExpect(status().isForbidden());
-        mvc.perform(delete("/api/posts/{id}",detail.id()).principal(() -> other.toString())).andExpect(status().isForbidden());
-        mvc.perform(patch("/api/posts/{id}/resolve",detail.id()).principal(() -> other.toString())).andExpect(status().isForbidden());
+                .with(r -> {r.setMethod("PUT");return r;}).with(as(other))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/posts/{id}",detail.id()).with(as(other))).andExpect(status().isForbidden());
+        mvc.perform(patch("/api/posts/{id}/resolve",detail.id()).with(as(other))).andExpect(status().isForbidden());
         Post after = posts.findById(detail.id()).orElseThrow();
         assertEquals(before.getTitle(),after.getTitle()); assertEquals(before.getUpdatedAt(),after.getUpdatedAt());
         assertEquals(PostStatus.ACTIVE, after.getStatus()); assertEquals(key, images.findByPostId(detail.id()).orElseThrow().getStorageKey());
@@ -102,19 +120,19 @@ class PostAcceptanceIntegrationTest {
     }
     @Test void textLengthBoundariesAndInvalidPairRejected() throws Exception {
         for (String title : List.of("abcd", "x".repeat(101))) {
-            mvc.perform(multipart("/api/posts").file(part(request(title))).principal(() -> author.toString())).andExpect(status().isBadRequest());
+            mvc.perform(multipart("/api/posts").file(part(request(title))).with(as(author))).andExpect(status().isBadRequest());
         }
         mvc.perform(multipart("/api/posts").file(part(new PostWriteRequest(PostCategory.LOST_FOUND, PostSubtype.BOOK,"Valid title","text",null)))
-                .principal(() -> author.toString())).andExpect(status().isBadRequest());
+                .with(as(author))).andExpect(status().isBadRequest());
         mvc.perform(multipart("/api/posts").file(part(new PostWriteRequest(PostCategory.LOST_FOUND,PostSubtype.LOST,"Valid title","x".repeat(2001),null)))
-                .principal(() -> author.toString())).andExpect(status().isBadRequest());
+                .with(as(author))).andExpect(status().isBadRequest());
         service.create(author,new PostWriteRequest(PostCategory.STUDENT_COOPERATION,PostSubtype.BOOK,"x".repeat(100),"x".repeat(2000),null),null);
         service.create(author,request("abcde"),null);
         assertEquals(2,posts.count());
     }
     @Test void textIsEncodedBeforeStorageAndPublicResponsesHaveNoIdentityFields() throws Exception {
         String body = mvc.perform(multipart("/api/posts").file(part(new PostWriteRequest(PostCategory.LOST_FOUND,PostSubtype.LOST,"<script>alert(1)</script>","<img src=x onerror=alert(1)>","</script>")))
-                .principal(() -> author.toString())).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+                .with(as(author))).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         JsonNode value = json.readTree(body);
         assertTrue(posts.findById(value.get("id").asLong()).orElseThrow().getTitle().contains("&lt;script&gt;"));
         assertTrue(value.get("description").asText().contains("&lt;img"));
@@ -125,15 +143,15 @@ class PostAcceptanceIntegrationTest {
     @Test void bothImageFormatsAreServedAndReplacementDeletesOldFile() throws Exception {
         var a = service.create(author,request("Valid image post"),picture("png"));
         String key = images.findByPostId(a.id()).orElseThrow().getStorageKey();
-        mvc.perform(get(a.imageUrl()).principal(() -> other.toString())).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
+        mvc.perform(get(a.imageUrl()).with(as(other))).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
         service.update(a.id(),author,request("Valid replaced post"),picture("jpeg"));
         assertFalse(Files.exists(IMAGE_ROOT.resolve(key))); assertEquals(1,images.count());
-        mvc.perform(get(a.imageUrl()).principal(() -> other.toString())).andExpect(status().isOk()).andExpect(content().contentType("image/jpeg"));
+        mvc.perform(get(a.imageUrl()).with(as(other))).andExpect(status().isOk()).andExpect(content().contentType("image/jpeg"));
         service.delete(a.id(),author); assertEquals(0,images.count());
     }
     @Test void duplicateImagesAreRejected() throws Exception {
         mvc.perform(multipart("/api/posts").file(part(request("Two image parts"))).file(picture("png")).file(picture("jpeg"))
-                .principal(() -> author.toString())).andExpect(status().isBadRequest());
+                .with(as(author))).andExpect(status().isBadRequest());
         assertEquals(0, posts.count()); assertEquals(0, images.count());
     }
     @Test void exactFiveMegabyteImageAcceptedAndFailedMappingRollsBackFiles() throws Exception {
@@ -153,46 +171,46 @@ class PostAcceptanceIntegrationTest {
                 new MockMultipartFile("image","x.gif","image/gif",new byte[]{1}),
                 new MockMultipartFile("image","x.png","image/png",new byte[5_000_001]))) {
             int code = mvc.perform(multipart("/api/posts").file(part(request("Valid image post"))).file(image)
-                    .principal(() -> author.toString())).andReturn().getResponse().getStatus();
+                    .with(as(author))).andReturn().getResponse().getStatus();
             assertTrue(code == 400 || code == 413); assertEquals(0,posts.count());
         }
         var wrongMime = new MockMultipartFile("image","fake.png","image/png",picture("jpeg").getBytes());
         mvc.perform(multipart("/api/posts").file(part(request("Wrong MIME post"))).file(wrongMime)
-                .principal(() -> author.toString())).andExpect(status().isBadRequest());
+                .with(as(author))).andExpect(status().isBadRequest());
         assertEquals(0,images.count());
     }
     @Test void searchCombinesFiltersLiteralWildcardsAndStablePagination() throws Exception {
         for(int i=0;i<23;i++) service.create(author,request("Umbrella " + i),null);
         service.create(author,request("100%_special! item"),null);
-        mvc.perform(get("/api/posts").principal(() -> other.toString())).andExpect(jsonPath("$.content.length()").value(20)).andExpect(jsonPath("$.totalElements").value(24));
-        mvc.perform(get("/api/posts?page=1").principal(() -> other.toString())).andExpect(jsonPath("$.content.length()").value(4));
+        mvc.perform(get("/api/posts").with(as(other))).andExpect(jsonPath("$.content.length()").value(20)).andExpect(jsonPath("$.totalElements").value(24));
+        mvc.perform(get("/api/posts?page=1").with(as(other))).andExpect(jsonPath("$.content.length()").value(4));
         mvc.perform(get("/api/posts?keyword=UMBRELLA&category=LOST_FOUND&subtype=LOST&status=ACTIVE&from=2020-01-01T00:00:00Z&to=2099-01-01T00:00:00Z")
-                .principal(() -> other.toString())).andExpect(jsonPath("$.totalElements").value(23));
+                .with(as(other))).andExpect(jsonPath("$.totalElements").value(23));
         var first = service.search(new PostSearchCriteria(null,null,null,null,null,null),org.springframework.data.domain.PageRequest.of(0,20));
         var second = service.search(new PostSearchCriteria(null,null,null,null,null,null),org.springframework.data.domain.PageRequest.of(1,20));
         assertTrue(first.getContent().get(0).id() > first.getContent().get(19).id());
         assertTrue(first.getContent().stream().noneMatch(a -> second.getContent().stream().anyMatch(b -> a.id().equals(b.id()))));
-        mvc.perform(get("/api/posts?keyword=LIBRARY").principal(() -> other.toString())).andExpect(jsonPath("$.totalElements").value(24));
+        mvc.perform(get("/api/posts?keyword=LIBRARY").with(as(other))).andExpect(jsonPath("$.totalElements").value(24));
         assertEquals(1,service.search(new PostSearchCriteria("%_",null,null,null,null,null),org.springframework.data.domain.PageRequest.of(0,20)).getTotalElements());
-        mvc.perform(get("/api/posts?keyword=zz-no-match").principal(() -> other.toString())).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/posts?keyword=zz-no-match").with(as(other))).andExpect(jsonPath("$.totalElements").value(0));
     }
     @Test void hiddenAndArchivedCannotLeakIntoSearchOrOtherUserDetail() throws Exception {
         Long id = create(); Post p = posts.findById(id).orElseThrow();p.changeStatus(PostStatus.HIDDEN);posts.save(p);
-        mvc.perform(get("/api/posts/{id}",id).principal(() -> other.toString())).andExpect(status().isNotFound());
-        mvc.perform(get("/api/posts/{id}",id).principal(() -> author.toString())).andExpect(status().isOk());
-        mvc.perform(get("/api/posts?status=HIDDEN").principal(() -> other.toString())).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/posts?from=2026-12-01T00:00:00Z&to=2020-01-01T00:00:00Z").principal(() -> other.toString())).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/posts/{id}",id).with(as(other))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/posts/{id}",id).with(as(author))).andExpect(status().isOk());
+        mvc.perform(get("/api/posts?status=HIDDEN").with(as(other))).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/posts?from=2026-12-01T00:00:00Z&to=2020-01-01T00:00:00Z").with(as(other))).andExpect(status().isBadRequest());
         p = posts.findById(id).orElseThrow(); p.changeStatus(PostStatus.ARCHIVED); posts.save(p);
-        mvc.perform(get("/api/posts/{id}",id).principal(() -> other.toString())).andExpect(status().isNotFound());
-        mvc.perform(get("/api/posts/{id}",id).principal(() -> author.toString())).andExpect(status().isOk());
-        mvc.perform(get("/api/posts?page=-1").principal(() -> other.toString())).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/posts/{id}",id).with(as(other))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/posts/{id}",id).with(as(author))).andExpect(status().isOk());
+        mvc.perform(get("/api/posts?page=-1").with(as(other))).andExpect(status().isBadRequest());
     }
     @Test void identityComesOnlyFromTrustedPrincipalAndActiveAccounts() throws Exception {
         mvc.perform(get("/api/posts")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/posts").header("X-User-Id",author)).andExpect(status().isUnauthorized());
         Long suspended = account("suspended",Role.STUDENT,AccountStatus.SUSPENDED);
-        mvc.perform(get("/api/posts").principal(() -> suspended.toString())).andExpect(status().isForbidden());
-        mvc.perform(get("/api/posts").principal(() -> "nonnumeric")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/posts").with(as(suspended))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/posts").with(asName("nonnumeric"))).andExpect(status().isUnauthorized());
     }
     @Test void deleteCleansDependentRecordsAndImage() throws Exception {
         var post = service.create(author,request("Post with dependents"),picture("png"));
@@ -206,21 +224,21 @@ class PostAcceptanceIntegrationTest {
     @Test void adminRestoreReviewsReportsAndRecordsAuditWhileStudentIsForbidden() throws Exception {
         Long id=create(); Post post=posts.findById(id).orElseThrow();post.changeStatus(PostStatus.HIDDEN);posts.save(post);
         reports.save(new Report(id,other,ReportReason.SPAM,"test"));
-        mvc.perform(get("/api/admin/reports").principal(() -> other.toString())).andExpect(status().isForbidden());
-        mvc.perform(get("/api/admin/reports").principal(() -> admin.toString())).andExpect(status().isOk()).andExpect(jsonPath("$.content[0].alert").value(true));
+        mvc.perform(get("/api/admin/reports").with(as(other))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/reports").with(as(admin))).andExpect(status().isOk()).andExpect(jsonPath("$.content[0].alert").value(true));
         mvc.perform(patch("/api/admin/posts/{id}",id).contentType("application/json").content("{\"action\":\"RESTORE\"}")
-                .principal(() -> admin.toString())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIVE"));
+                .with(as(admin))).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIVE"));
         assertEquals(0,reports.countByPostIdAndReviewedFalse(id));assertEquals(1,audit.count());
-        mvc.perform(get("/api/admin/reports").principal(() -> admin.toString())).andExpect(jsonPath("$.content[0].alert").value(false));
-        mvc.perform(get("/api/admin/audit-log").principal(() -> admin.toString())).andExpect(status().isOk()).andExpect(jsonPath("$.content[0].action").value("RESTORE"));
+        mvc.perform(get("/api/admin/reports").with(as(admin))).andExpect(jsonPath("$.content[0].alert").value(false));
+        mvc.perform(get("/api/admin/audit-log").with(as(admin))).andExpect(status().isOk()).andExpect(jsonPath("$.content[0].action").value("RESTORE"));
     }
     @Test void adminRemovalAndSuspensionDelegateToAuth() throws Exception {
         Long id=create();
         mvc.perform(patch("/api/admin/posts/{id}",id).contentType("application/json").content("{\"action\":\"REMOVE\"}")
-                .principal(() -> admin.toString())).andExpect(status().isNoContent()); assertFalse(posts.existsById(id));
+                .with(as(admin))).andExpect(status().isNoContent()); assertFalse(posts.existsById(id));
         when(auth.setSuspended(other,true)).thenReturn(AccountStatus.SUSPENDED);
         mvc.perform(patch("/api/admin/users/{id}/suspension",other).contentType("application/json").content("{\"suspended\":true}")
-                .principal(() -> admin.toString())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUSPENDED"));
+                .with(as(admin))).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUSPENDED"));
         verify(auth).setSuspended(other,true);
     }
 }
