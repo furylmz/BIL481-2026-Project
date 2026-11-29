@@ -315,7 +315,44 @@ The SPA calls the API with the relative base path `/api` (`frontend/src/api/unih
 
 #### 3.5.1 Authentication, sessions and e-mail (Furkan)
 
-<!-- TODO: Furkan — session/CSRF settings, allowed e-mail domains, SMTP settings for verification e-mails (FR-03) and how they are configured in docker-compose / .env. -->
+Implemented in PR #10 (T3.1, T3.7, T3.9). All settings below are in the final `application.yml`, `docker-compose.yml` and `.env.example`; none needs a manual step when the defaults are kept.
+
+**Sessions and CSRF (FR-05, FR-07, NFR-03; Design Document §4.1.3)** — configured in code (`com.unihelp.auth.security.SecurityConfig`) and `application.yml`:
+
+| Setting | Final value | Reason |
+|---|---|---|
+| Session store | Spring Session JDBC, tables `spring_session` / `spring_session_attributes` in the same PostgreSQL database; `spring.session.jdbc.initialize-schema: always` creates them at startup | No extra service; sessions survive a backend restart; suspension can delete every session of one user (FR-28) |
+| Idle timeout | `spring.session.timeout` and `server.servlet.session.timeout` = `60m` | FR-07: session ends after 60 minutes without a request |
+| Session cookie | `SESSION`, `HttpOnly`, `SameSite=Lax`; `Secure` automatically when the request arrives over HTTPS (`server.forward-headers-strategy: native` trusts nginx's `X-Forwarded-Proto`) | JavaScript cannot read the cookie; the cookie still works on the plain-HTTP demo on `localhost` |
+| Session fixation | The old session is invalidated and a new id is issued at every login | A cookie planted before login is useless afterwards |
+| CSRF | `CookieCsrfTokenRepository` (cookie `XSRF-TOKEN`, readable by the SPA), header `X-XSRF-TOKEN`; the token is renewed on every response and again after logout; `GET /api/auth/csrf` bootstraps it | Every `POST/PUT/PATCH/DELETE` without the header gets `403`. The SPA (`unihelpApi.js`) already sends the header, so nginx needs no change |
+| Open endpoints | `POST /api/auth/register`, `/login`, `/logout`; `GET /api/auth/verify`, `/api/auth/csrf`. `/api/admin/**` requires `ROLE_ADMIN`; every other `/api/**` needs a session | Unauthenticated → `401`, wrong role or missing CSRF → `403`, both as Problem Details |
+| Password hashing | BCrypt, work factor `unihelp.auth.bcrypt-strength: 12` (tests use 4 only to run faster) | NFR-02 |
+
+**Environment variables (backend service in `docker-compose.yml`, values from `.env`)**
+
+| Variable | Demo value | Default | Purpose |
+|---|---|---|---|
+| `ALLOWED_EMAIL_DOMAINS` | not set | `etu.edu.tr` | Comma-separated list copied into the `allowed_domains` table at startup (FR-01). The check is an exact match of the part after the last `@`, so `mail.etu.edu.tr` or `etu.edu.tr.example.com` are rejected unless listed |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | set in `.env` on the demo host only | empty → no admin is created | Creates the administrator account (role ADMIN, already ACTIVE) at startup if it does not exist yet; never overwrites an existing account. Administrators cannot be created through the API. Treated as a secret like `MESSAGE_ENCRYPTION_KEY` |
+| `APP_BASE_URL` | `http://localhost:8081` | same | Start of the verification link in the e-mail: `APP_BASE_URL/verify?token=…`, which the SPA's `/verify` route sends to `GET /api/auth/verify` |
+| `MAIL_ENABLED` | `false` | `false` | `true`: e-mails are sent over SMTP. `false` (demo): nothing is sent; the full e-mail text, including the verification link, is written to the backend log with the recipient masked (`a***@etu.edu.tr`) |
+| `MAIL_FROM` | default | `UniHelp <no-reply@unihelp.local>` | Sender address |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` | not set | `localhost` / `587` / empty / empty | SMTP server with STARTTLS (`SMTP_AUTH`, `SMTP_STARTTLS` default `true`); 5-second connect/read/write timeouts so a slow server cannot block a request |
+
+**E-mail behaviour (FR-03, FR-22, FR-23, T3.7).** Verification and notification e-mails are sent only **after** the database transaction commits, so a failed registration never sends a link. A failed SMTP delivery is logged and does not fail the request. New-message notifications are limited to one e-mail per conversation every 30 minutes, and users who turned notifications off (`PATCH /api/auth/me/notifications`) receive none. In the demo (`MAIL_ENABLED=false`) the verification link is taken from the log:
+
+```bash
+docker compose logs backend | grep -A4 "Subject: UniHelp: verify"
+```
+
+**Demo setup for UC1 and UC4**
+
+1. Add `ADMIN_EMAIL=at.admin@etu.edu.tr` and a strong `ADMIN_PASSWORD` to `.env` (8+ characters, an uppercase letter and a digit), then run `./scripts/deploy.sh`. The log shows `Administrator account created with alias …`.
+2. Register the test students in the SPA; open each verification link from the log (command above).
+3. For a real mailbox, set `MAIL_ENABLED=true` and the `SMTP_*` values (for example a university or Gmail SMTP account with an app password) and redeploy with `docker compose up -d backend`.
+
+**Deviations from the design.** None in behaviour. `spring.session.jdbc.initialize-schema` is `always` instead of a migration script because the project uses `ddl-auto: update` for all other tables as well (§3.3).
 
 #### 3.5.2 Posts, images and database (Enis)
 
@@ -350,6 +387,7 @@ The SPA calls the API with the relative base path `/api` (`frontend/src/api/unih
 | C6 | Added `.gitattributes` (`*.sh text eol=lf`) | `.gitattributes` | A plan review showed that a Windows checkout converts the script to CRLF line endings and bash then stops at `set -euo pipefail` |
 | C7 | Allowed `*.log` files under `docs/**/logs/` in `.gitignore` | `.gitignore` | The repository ignored all `*.log` files, so the deployment and test logs referenced in the documents were not committed at first |
 | C8 | Added `scripts/backup.sh`, `scripts/restore.sh`; `backups/` in `.gitignore` | `scripts/`, `.gitignore` | Database and image backups for the data-loss risk of the Project Plan (§2.6) |
+| C9 | Added the authentication and e-mail variables (`ALLOWED_EMAIL_DOMAINS`, `ADMIN_*`, `APP_BASE_URL`, `MAIL_*`, `SMTP_*`) and the session/CSRF settings (§3.5.1) | `docker-compose.yml`, `.env.example`, `application.yml` | UC1 needs a demo administrator for UC4, verification links that work without a mail server, and SMTP settings that are not stored in Git |
 
 **Differences for an internet-facing deployment (not needed for the demo)**
 
@@ -414,7 +452,8 @@ R = Responsible (wrote the section / did the task), C = Contributed / reviewed.
 | 2 Deployment Process (incl. `scripts/deploy.sh`) | | R | | |
 | 2.6 Backup and Restore (incl. `scripts/backup.sh`, `scripts/restore.sh`) | | R | | |
 | 3.1–3.4 Services, environment, backend and proxy configuration | | R | | |
-| 3.5.1 Authentication, sessions and e-mail configuration | | | | |
+| 3.5.1 Authentication, sessions and e-mail configuration | R | | | |
+| 3.6 Configuration change C9 (auth and SMTP variables) | R | | | |
 | 3.5.2 Posts, images and database configuration | | | R | |
 | 3.5.3 Frontend configuration | | | | |
 | 3.6 Configuration changes | | R | | |
