@@ -4,7 +4,7 @@ import com.unihelp.report.dto.CreateReportRequest;
 import com.unihelp.report.dto.ReportResponse;
 
 /**
- * PA-2 contract for the reporting part of UC4; business logic is implemented in T3.9.
+ * Contract for the reporting part of UC4 (T3.9), implemented by {@link ReportServiceImpl}.
  * In one transaction, under a lock on the post row:
  * <ol>
  *   <li>reject a reporter who already reported the post with 409
