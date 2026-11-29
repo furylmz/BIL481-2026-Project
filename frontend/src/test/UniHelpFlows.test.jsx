@@ -540,7 +540,7 @@ describe('UniHelp Frontend — i18n, Theme, Security & Functional Flows', () => 
     );
 
     expect(await screen.findByText('Is it still available?')).toBeInTheDocument();
-    expect(screen.getByText(/2 unread/i)).toBeInTheDocument();
+    expect(screen.queryByText(/2 unread/i)).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/Message/i), 'Checking in again');
     await user.click(screen.getByRole('button', { name: 'Send' }));
@@ -864,5 +864,68 @@ describe('UniHelp Frontend — i18n, Theme, Security & Functional Flows', () => 
     });
     expect(await screen.findByRole('heading', { name: 'Opened Thread 309' })).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/@etu\.edu\.tr/i);
+  });
+
+  it('27. UC3 (FR-21, BUG-05): ConversationPage clears the sidebar unread badge when a thread finishes loading', async () => {
+    const user = userEvent.setup();
+    api.listConversations.mockResolvedValueOnce([
+      {
+        id: 10,
+        postId: 42,
+        postTitle: 'Lost blue umbrella',
+        counterpartAlias: 'BlueOwl482',
+        lastMessagePreview: 'Found near the library.',
+        lastMessageAt: '2026-11-29T12:00:00Z',
+        unreadCount: 2,
+      },
+      {
+        id: 11,
+        postId: 43,
+        postTitle: 'Calculus textbook to borrow',
+        counterpartAlias: 'GreenFox107',
+        lastMessagePreview: 'Still available today?',
+        lastMessageAt: '2026-11-29T12:05:00Z',
+        unreadCount: 1,
+      },
+    ]);
+    api.getConversationMessages.mockImplementation(async (convId) => [
+      {
+        id: Number(convId) * 100,
+        senderAlias: Number(convId) === 10 ? 'BlueOwl482' : 'GreenFox107',
+        content: Number(convId) === 10 ? 'Found near the library.' : 'Still available today?',
+        sentAt: '2026-11-29T12:05:00Z',
+      },
+    ]);
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/conversations" element={<ConversationPage />} />
+        <Route path="/conversations/:id" element={<ConversationPage />} />
+      </Routes>,
+      {
+        initialEntries: ['/conversations'],
+        initialLang: 'en',
+        initialUser: { displayAlias: 'SilverDeer804', role: 'STUDENT' },
+      },
+    );
+
+    await waitFor(() => {
+      expect(api.getConversationMessages).toHaveBeenCalledWith(10);
+    });
+
+    // Thread 10 was loaded so its 2-unread badge clears, while unopened thread 11 keeps its badge
+    await waitFor(() => {
+      expect(screen.queryByText(/2 unread/i)).not.toBeInTheDocument();
+    });
+    expect(screen.getByText(/1 unread/i)).toBeInTheDocument();
+
+    // Opening thread 11 loads its messages and clears its unread badge as well
+    await user.click(screen.getByRole('link', { name: /GreenFox107/i }));
+    await waitFor(() => {
+      expect(api.getConversationMessages).toHaveBeenCalledWith(11);
+    });
+    await waitFor(() => {
+      expect(screen.queryByText(/1 unread/i)).not.toBeInTheDocument();
+    });
   });
 });

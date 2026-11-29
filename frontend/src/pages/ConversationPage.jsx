@@ -42,6 +42,7 @@ export default function ConversationPage({
   const [sending, setSending] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const messagesEndRef = useRef(null);
+  const readConversationIdsRef = useRef(new Set());
 
   useEffect(() => {
     if (hasInitialConversations) return undefined;
@@ -53,7 +54,14 @@ export default function ConversationPage({
       try {
         const list = await listConversations();
         if (active) {
-          setConversations(Array.isArray(list) ? list : list?.content || []);
+          const items = Array.isArray(list) ? list : list?.content || [];
+          setConversations(
+            items.map((conv) =>
+              readConversationIdsRef.current.has(Number(conv.id)) && conv.unreadCount > 0
+                ? { ...conv, unreadCount: 0 }
+                : conv,
+            ),
+          );
         }
       } catch (error) {
         if (active) setErrorMessage(translateApiError(error.message));
@@ -78,7 +86,16 @@ export default function ConversationPage({
       try {
         const data = await getConversationMessages(activeConversationId);
         if (active) {
+          const openedId = Number(activeConversationId);
+          readConversationIdsRef.current.add(openedId);
           setMessages(Array.isArray(data) ? data : data?.content || []);
+          setConversations((prev) =>
+            prev.map((conv) =>
+              Number(conv.id) === openedId && conv.unreadCount > 0
+                ? { ...conv, unreadCount: 0 }
+                : conv,
+            ),
+          );
         }
       } catch (error) {
         if (active) setErrorMessage(translateApiError(error.message));
