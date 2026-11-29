@@ -507,15 +507,23 @@ Package `com.unihelp.message` (owner: Efe). It follows the layered architecture 
 | `ConversationRepository` | Repository | `findByPostIdAndInitiatorId` (reuse instead of duplicate), `findAllForParticipant` (newest activity first). |
 | `MessageRepository` | Repository | `findByConversationIdOrderBySentAtAsc`, `findFirstByConversationIdOrderBySentAtDesc`, `countUnread`. |
 | `MessageEncryptor` / `AesGcmMessageEncryptor` | Service helper | AES-256-GCM `encrypt` / `decrypt` of message contents (NFR-02). |
-| `MessageService` / `MessageServiceImpl` | Service | Business rules: participant check, Resolved posts reject messages (FR-12), blocking (FR-24), alias-only DTO mapping (FR-20). |
-| `MessageController` | Controller | REST endpoints (§2.3.3); validates request bodies with Bean Validation. |
+| `MessageService` / `MessageServiceImpl` | Service | Business rules: participant check (FR-19), Resolved/hidden/archived posts reject messages (FR-12), read tracking (FR-21), alias-only DTO mapping (FR-20). |
+| `MessageController` | Controller | REST endpoints (§2.3.3); validates request bodies with Bean Validation. Errors are returned as RFC 9457 Problem Details (`detail` = message shown by the frontend). |
 | `dto.*` | DTO | Java records returned by the API. **No DTO has an e-mail field** (FR-20, NFR-04); this is checked by `MessageDtoPrivacyTest` (QA Plan TC-04). |
 
 Implementation notes:
 
 - **Dependencies on other modules.** The service needs the post's author, title and status, and the users' display aliases. It reads them through the `post` and `auth` module services (interfaces in §2.3.1 and §2.3.2); it never reads the `User` entity directly, so the e-mail address is never loaded into the messaging code path.
 - **Encryption** is done in the service layer right before saving and right after loading; controllers and repositories only see DTOs or ciphertext. Details in §3.4.4.
-- **Current status (PA-2):** entities and repositories are complete; `MessageServiceImpl`, `AesGcmMessageEncryptor` and the controller's current-user lookup are stubs that throw `UnsupportedOperationException`. They are implemented in Sprint 2 (task T3.6).
+- **Business logic (`MessageServiceImpl`).**
+  - *Start:* load the post summary; `HIDDEN`/`ARCHIVED`/unknown → 404, `RESOLVED` or own post → 409; reuse the conversation for (post, initiator) or create it; encrypt and store the first message; set `lastMessageAt`.
+  - *List:* conversations of the user, newest activity first; for each one the counterpart's alias (the other participant), the decrypted last message cut to 80 characters, and the number of unread messages sent by the other participant.
+  - *Read:* participant check; messages oldest first, decrypted; messages from the other participant with `readAt = null` are marked as read (FR-21).
+  - *Send:* participant check; the post must still be `ACTIVE`; encrypt, store, update `lastMessageAt`.
+  - Aliases are looked up once per request (small cache), so a long conversation does not call the auth module for every message.
+- **Error texts.** The Resolved-post error uses exactly the text of the frontend error map (`This post is Resolved and no longer accepts new messages.`), so the SPA shows the translated message.
+- **Out of scope.** Blocking (FR-24) is a *Could* requirement and not part of UC3; it is not implemented.
+- **Current status (PA-3):** implemented (task T3.6) and covered by 24 automated tests (`AesGcmMessageEncryptorTest`, `MessageServiceImplTest`, `MessagingPrivacyIntegrationTest`, `MessageApiErrorFormatTest`, `MessageDtoPrivacyTest`); `MessageServiceImpl` has 100 % line coverage. The controller reads the current user from the security context once the auth module provides it (T3.1); until then the endpoints answer `501`.
 
 #### 2.2.4 `report` and `admin` modules
 
@@ -683,6 +691,9 @@ public interface MessageService {
     /** Lists the current user's conversations with the unread counter, newest activity first (FR-21). */
     List<ConversationSummaryDto> listConversations(Long currentUserId);
 
+    /** Messages of a conversation, oldest first; marks the other participant's messages as read (FR-21). */
+    List<MessageDto> getMessages(Long conversationId, Long currentUserId);
+
     /** Sends a text message (1 – 1,000 characters) into an existing conversation. */
     MessageDto sendMessage(Long conversationId, Long currentUserId, SendMessageRequest request);
 }
@@ -710,9 +721,12 @@ public interface MessageEncryptor {
 
 | Method & path | Description | Request body | Success | Errors |
 |---|---|---|---|---|
-| `POST /api/posts/{id}/conversations` | Start a conversation with the author of post `{id}` and send the first message. If the user already has a conversation for this post, the message is added to it. | `StartConversationRequest` | `201 Created` + `ConversationDto` | `400` invalid content · `401` not logged in · `404` post not found / not visible · `409` post is Resolved or user is the author · `403` user is blocked by the author (FR-24) |
+| `POST /api/posts/{id}/conversations` | Start a conversation with the author of post `{id}` and send the first message. If the user already has a conversation for this post, the message is added to it. | `StartConversationRequest` | `201 Created` + `ConversationDto` | `400` invalid content · `401` not logged in · `404` post not found, hidden or archived · `409` post is Resolved or user is the author |
 | `GET /api/conversations` | List the current user's conversations, newest activity first, with unread counter. | — | `200 OK` + `ConversationSummaryDto[]` | `401` not logged in |
-| `POST /api/conversations/{id}/messages` | Send a message into conversation `{id}`. | `SendMessageRequest` | `201 Created` + `MessageDto` | `400` invalid content · `401` not logged in · `403` not a participant or blocked · `404` conversation not found · `409` post is Resolved |
+| `GET /api/conversations/{id}/messages` | Message history of conversation `{id}`, oldest first; marks the other participant's messages as read (added in PA-3; used by the conversation page). | — | `200 OK` + `MessageDto[]` | `401` not logged in · `403` not a participant · `404` conversation not found |
+| `POST /api/conversations/{id}/messages` | Send a message into conversation `{id}`. | `SendMessageRequest` | `201 Created` + `MessageDto` | `400` invalid content · `401` not logged in · `403` not a participant · `404` conversation not found · `409` post is Resolved, hidden or archived |
+
+All errors are RFC 9457 Problem Details (`application/problem+json`); the user-facing text is in `detail`.
 
 Example — `POST /api/posts/42/conversations`:
 
@@ -1174,7 +1188,8 @@ Create/update data comes from the form, identity from the session, and the alias
 - 3a. The post is Resolved: the **Send message** button is disabled; the API rejects new messages with `409` (FR-12).
 - 4a. The student already has a conversation for this post: the message is added to the existing conversation instead of creating a new one.
 - 4b. The student is the author of the post: the button is not shown; the API returns `409`.
-- 5a. A user who is not a participant calls `POST /api/conversations/{id}/messages`: `403 Forbidden`.
+- 5a. A user who is not a participant calls `GET` or `POST /api/conversations/{id}/messages`: `403 Forbidden`.
+- 5b. The other participant opens the conversation: the thread is loaded with `GET /api/conversations/{id}/messages` and the unread counter of that conversation drops to 0 (FR-21).
 
 #### 3.4.2 Sequence Diagram
 
@@ -1255,6 +1270,17 @@ sequenceDiagram
         MS-->>MC: MessageDto (senderAlias)
         MC-->>UI: 201 Created
     end
+
+    Note over S,DB: Author opens the conversation (FR-19, FR-21)
+    UI->>MC: GET /api/conversations/7/messages
+    MC->>MS: getMessages(7, authorId)
+    MS->>CR: findById(7) + participant check
+    MS->>MR: findByConversationIdOrderBySentAtAsc(7)
+    MR-->>MS: messages (ciphertext + IV)
+    MS->>ENC: decrypt each message
+    MS->>MR: mark incoming messages read (readAt)
+    MS-->>MC: MessageDto[] (aliases only)
+    MC-->>UI: 200 OK
 ```
 
 #### 3.4.3 Data Flow
@@ -1289,7 +1315,7 @@ flowchart LR
 | No e-mail field in any messaging DTO | DTOs are explicit Java records with alias fields only (§2.3.3). Entities are never serialized directly. |
 | E-mail never loaded in the messaging path | `Conversation` / `Message` store user ids only; the service gets aliases through `UserQuery.getDisplayAlias(id)`, which returns a `String` alias and nothing else. |
 | Same rule for feed and detail responses | Post cards and detail pages show the author's alias only (FR-14, FR-17) — `post` module DTOs (Enis). |
-| Verified by tests | `MessageDtoPrivacyTest` (unit, already in CI) and QA Plan **TC-04** (API test: no `@` e-mail pattern or `email` key in any conversation/message response). |
+| Verified by tests | `MessageDtoPrivacyTest` (no e-mail field in any DTO) and `MessagingPrivacyIntegrationTest` (QA Plan **TC-04**: real database and encryptor, no e-mail pattern or e-mail key in any conversation/message response; the `messages` table holds ciphertext only). Both run in CI. |
 
 The system never adds e-mail or other contact information to messages. Content typed by the users themselves is not scanned in v1.0.
 

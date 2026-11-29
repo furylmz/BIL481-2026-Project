@@ -1,0 +1,12 @@
+### GET / (frontend via nginx)
+HTTP 200 text/html
+### GET /feed (SPA route)
+HTTP 200
+### GET /api/conversations via nginx
+HTTP/1.1 501 
+Content-Type: application/problem+json
+{"type":"about:blank","title":"Not Implemented","status":501,"detail":"Authentication integration pending (T3.1)","instance":"/api/conversations"}
+### POST invalid message body via nginx
+HTTP/1.1 400 
+Content-Type: application/problem+json
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/api/conversations/1/messages"}

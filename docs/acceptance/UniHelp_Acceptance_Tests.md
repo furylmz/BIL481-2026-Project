@@ -1,0 +1,260 @@
+# UniHelp — Acceptance Tests and Acceptance Criteria
+
+| | |
+|---|---|
+| **Course** | BIL 481 Software Engineering — Project Assignment 3 |
+| **Project** | UniHelp — Campus Helping Platform |
+| **Document** | Acceptance Tests and Acceptance Criteria |
+| **Version** | 0.1 (draft) |
+| **Due date** | 29-11-2026 |
+
+## Contributors
+
+<!-- TODO: Taha — finalize the contributors list and Table of Contents (as in PA-2). -->
+
+| Name | Role | GitHub | Sections Written |
+|---|---|---|---|
+| Furkan Yılmaz | Project Manager, Backend Developer (Authentication, Security, Reporting, Notifications) | `@furylmz` | §§3.1, 3.4, 4.1, 4.4 |
+| Efe Deniz Kahvecioğlu | QA / Test Lead, DevOps Engineer, Backend Developer (Messaging, Data Lifecycle) | `@efed3n1z` | §§1, 2, 3.3, 4.3, 5 (template and AT-03) |
+| Enis Talha Öztepe | Software Architect, Backend Developer (Posts, Search, Admin, Database) | `@enisoztepe` | §§3.2, 4.2 |
+| Muhammed Taha Kaya | Requirements Analyst, UI/UX Designer, Frontend Developer | `@mt-kaya` | ToC & final review |
+
+## Table of Contents
+
+1. [Introduction](#1-introduction)
+   1. [Purpose and Scope](#11-purpose-and-scope)
+   2. [How the Criteria Were Derived](#12-how-the-criteria-were-derived)
+   3. [Test Environment and Test Data](#13-test-environment-and-test-data)
+   4. [Pass/Fail Rules](#14-passfail-rules)
+2. [Traceability](#2-traceability)
+3. [Acceptance Criteria](#3-acceptance-criteria)
+   1. [UC1 — Register, verify & log in with university e-mail](#31-uc1--register-verify--log-in-with-university-e-mail)
+   2. [UC2 — Create and manage a post](#32-uc2--create-and-manage-a-post)
+   3. [UC3 — Search the feed and contact the author anonymously](#33-uc3--search-the-feed-and-contact-the-author-anonymously)
+   4. [UC4 — Report a post, auto-hide and admin review](#34-uc4--report-a-post-auto-hide-and-admin-review)
+4. [Acceptance Tests](#4-acceptance-tests)
+   1. [AT-01 — UC1](#41-at-01--uc1)
+   2. [AT-02 — UC2](#42-at-02--uc2)
+   3. [AT-03 — UC3: Find a lost item and contact its author anonymously](#43-at-03--uc3-find-a-lost-item-and-contact-its-author-anonymously)
+   4. [AT-04 — UC4](#44-at-04--uc4)
+5. [How Each Test Corresponds to the Acceptance Criteria](#5-how-each-test-corresponds-to-the-acceptance-criteria)
+6. [Task Matrix](#task-matrix)
+
+---
+
+## 1. Introduction
+
+### 1.1 Purpose and Scope
+
+This document defines **when each of the four demo scenarios is accepted** and **how this is tested**. It covers exactly the four use cases selected in PA-2 (Design Document §3.1) and their requirements:
+
+| Use case | Functional requirements | Owner |
+|---|---|---|
+| UC1 — Register, verify & log in with university e-mail | FR-01 – FR-05 | Furkan |
+| UC2 — Create and manage a post | FR-09 – FR-13 | Enis |
+| UC3 — Search the feed and contact the author anonymously | FR-14 – FR-17, FR-19, FR-20 | Efe |
+| UC4 — Report a post, auto-hide and admin review | FR-25 – FR-28 | Furkan |
+
+Each scenario has a set of **acceptance criteria** (§3) and **one acceptance test** (§4) that checks all of them. The results are reported in the Test Results Report.
+
+### 1.2 How the Criteria Were Derived
+
+- Every criterion comes from a requirement in the Requirements Document (FR/NFR) and the use case design in the Design Document (§§3.2–3.5). No new features are added.
+- Each criterion is **measurable**: it states an observable value (HTTP status, displayed text, count, time) that decides pass or fail.
+- The relevant non-functional requirements of each scenario (e.g. NFR-02 encryption, NFR-04 privacy) are included where they can be observed during the scenario.
+- The QA Plan test cases (TC-01 – TC-06) check single rules; the acceptance tests check the **whole scenario from the user's point of view** and reuse those test cases as steps where they fit.
+
+Criterion IDs have the form `AC-<use case>.<number>` (e.g. `AC-3.4`).
+
+### 1.3 Test Environment and Test Data
+
+| Item | Value |
+|---|---|
+| System under test | Full stack deployed with Docker Compose from `main` as described in the Deployment Plan (frontend `http://localhost:8081`, backend `http://localhost:8080/api`, PostgreSQL 16) |
+| Browser | Latest Chrome (desktop window 1280 × 800) |
+| API and database tools | Browser developer tools (Network tab), Postman / `curl`, `docker compose exec db psql` |
+| Accounts | Test accounts with `@etu.edu.tr` addresses only, created through the registration flow (UC1) before the tests; no real student data |
+| Database state | Fresh database (`docker compose down -v`, then `./scripts/deploy.sh`) before the acceptance test run |
+
+Common test accounts (used by several tests):
+
+| Account | E-mail | Password | Role | Display alias (assigned by the system) |
+|---|---|---|---|---|
+| A | `at.author@etu.edu.tr` | `Author2026` | Student | recorded at registration (example: `BlueOwl482`) |
+| B | `at.seeker@etu.edu.tr` | `Seeker2026` | Student | recorded at registration (example: `GreenFox107`) |
+| C | `at.other@etu.edu.tr` | `Other2026x` | Student | recorded at registration |
+| ADM | `at.admin@etu.edu.tr` | created by the system owner | Administrator | — |
+
+### 1.4 Pass/Fail Rules
+
+- A **step** passes when its observed result equals the expected result.
+- An **acceptance test passes** only when every step passes, which means every criterion of its scenario is met.
+- When a step fails, the tester records the observed result, a screenshot or log, and continues with the independent steps; the test result is **Fail** and the failure is analysed in the Test Results Report.
+- A step that cannot be executed because a required function is missing is recorded as **Blocked**, and the test result is **Fail**.
+
+---
+
+## 2. Traceability
+
+Requirements → design → implementation → acceptance criteria → acceptance test → automated tests.
+
+| Use case | Requirements | Design (Design Document) | Implementation | Acceptance criteria | Acceptance test | Automated tests |
+|---|---|---|---|---|---|---|
+| UC1 | FR-01 – FR-05 | §3.2, §2.3.1 | `com.unihelp.auth`, frontend `RegisterPage`, `LoginPage` | <!-- TODO: Furkan --> | AT-01 | <!-- TODO: Furkan --> |
+| UC2 | FR-09 – FR-13 | §3.3, §2.3.2 | `com.unihelp.post`, frontend `PostFormPage`, `PostDetailPage` | <!-- TODO: Enis --> | AT-02 | <!-- TODO: Enis --> |
+| UC3 | FR-14 – FR-17, FR-19, FR-20; NFR-02, NFR-04 | §3.4, §2.3.2, §2.3.3 | `com.unihelp.post` (feed, search, detail), `com.unihelp.message`; frontend `FeedPage`, `PostDetailPage`, `ConversationPage` | AC-3.1 – AC-3.10 | AT-03 | `MessageServiceImplTest`, `MessagingPrivacyIntegrationTest` (TC-04), `AesGcmMessageEncryptorTest`, `MessageApiErrorFormatTest`, `MessageDtoPrivacyTest`; TC-06 (search) |
+| UC4 | FR-25 – FR-28 | §3.5, §2.3.4 | `com.unihelp.report`, `com.unihelp.admin`, frontend `ReportDialog`, `AdminReportsPage` | <!-- TODO: Furkan --> | AT-04 | <!-- TODO: Furkan --> |
+
+---
+
+## 3. Acceptance Criteria
+
+### 3.1 UC1 — Register, verify & log in with university e-mail
+
+<!-- TODO: Furkan — measurable criteria AC-1.x for FR-01 – FR-05 (e.g. non-university e-mail rejected with the exact message, password rule, verification link valid 24 h, unique alias, lockout after 5 failures for 15 minutes). -->
+
+### 3.2 UC2 — Create and manage a post
+
+<!-- TODO: Enis — measurable criteria AC-2.x for FR-09 – FR-13. -->
+
+### 3.3 UC3 — Search the feed and contact the author anonymously
+
+UC3 is accepted when **all** of the following hold:
+
+| ID | Requirement | Acceptance criterion (measurable) |
+|---|---|---|
+| AC-3.1 | FR-14 | The feed shows only **Active** posts, **newest first**, **20 per page**; every card shows title, description snippet, category badge, timestamp and the author's **display alias**. |
+| AC-3.2 | FR-15 | A keyword search is **case-insensitive** and matches a **substring of the title or description** (e.g. `UMBRELLA` finds "Lost blue umbrella"); results are newest first; a keyword with no match shows exactly **"No posts found"**. |
+| AC-3.3 | FR-16 | Filters for category, sub-type, date range and status can be **combined with a keyword**; every shown post satisfies **all** selected filters and no matching post is missing. |
+| AC-3.4 | FR-17 | The post detail page shows the full description, the image (if any), the location text and a **"Send message"** button (for posts of other users). |
+| AC-3.5 | FR-19 | Sending a first message from the detail page creates **one** private conversation (`201 Created`); it appears in the conversation list of **both** participants; a second "first message" to the same post reuses the **same** conversation. |
+| AC-3.6 | FR-19 | Both participants can exchange messages of **1 – 1,000 characters**; each sent message appears in the other participant's thread; an empty message or a message of **1,001** characters is rejected (`400`). |
+| AC-3.7 | FR-19 | A third student who is not a participant gets **`403 Forbidden`** when reading or sending messages in the conversation, and the conversation is **not** in their list. |
+| AC-3.8 | FR-20, NFR-04 | In all conversation and message pages and API responses, the other user is shown **only by display alias**; **0** occurrences of an e-mail address (regex `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`) and **no** JSON key containing `email`. |
+| AC-3.9 | FR-12 (alternative flow 3a) | On a **Resolved** post the "Send message" option is not available, and the API rejects new messages with **`409`** and the message **"This post is Resolved and no longer accepts new messages."** (shown translated in the Turkish UI). |
+| AC-3.10 | NFR-02 | The `messages` table contains **no plain text** of the sent messages: `content_ciphertext` does not contain any word of the test messages, and every row has its own IV. |
+
+The response time of the feed and search (NFR-05) is measured by the performance test in QA Plan §2.1 (Enis) and is not repeated here.
+
+### 3.4 UC4 — Report a post, auto-hide and admin review
+
+<!-- TODO: Furkan — measurable criteria AC-4.x for FR-25 – FR-28. -->
+
+---
+
+## 4. Acceptance Tests
+
+Each test uses the template below.
+
+| Field | Description |
+|---|---|
+| **ID / Title** | `AT-0x` and the scenario |
+| **Use case / criteria** | Use case and the acceptance criteria it checks |
+| **Preconditions** | System state and data before the test |
+| **Steps** | Numbered user actions and checks; each step names the criteria it checks |
+| **Expected result** | Observable result per step |
+| **Type** | Manual (UI), API, database or automated |
+| **Tester** | Team member who runs the test |
+
+### 4.1 AT-01 — UC1
+
+<!-- TODO: Furkan -->
+
+### 4.2 AT-02 — UC2
+
+<!-- TODO: Enis -->
+
+### 4.3 AT-03 — UC3: Find a lost item and contact its author anonymously
+
+| Field | Value |
+|---|---|
+| **Use case / criteria** | UC3 · AC-3.1 – AC-3.10 (FR-14 – FR-17, FR-19, FR-20, FR-12; NFR-02, NFR-04) |
+| **Type** | Manual end-to-end through the UI, with API checks (browser Network tab / `curl`) and one database check |
+| **Tester** | Efe Deniz Kahvecioğlu |
+
+**Preconditions**
+
+1. The system is deployed from `main` on a fresh database (§1.3).
+2. Accounts A, B and C are registered, verified and can log in (UC1); their aliases are noted.
+3. Account A has created these posts (UC2), in this order:
+   - P1 "Software Engineering textbook" — Student Cooperation / Book, Active
+   - P2 "Lost blue umbrella" — Lost & Found / Lost, description "Left near the library entrance", location "Library", Active
+   - P3 "Found student card" — Lost & Found / Found, then marked **Resolved**
+4. 21 additional Active posts exist (created by A or C) so that the feed has more than one page.
+
+**Steps**
+
+| # | Actor | Action | Expected result | Criteria |
+|---|---|---|---|---|
+| 1 | B | Log in and open the feed. | Only Active posts; newest first (P2 before P1); 20 cards on page 1, the rest on page 2; each card shows title, snippet, category badge, timestamp and A's alias. P3 is not shown. | AC-3.1 |
+| 2 | B | Search `UMBRELLA`. | P2 is shown. | AC-3.2 |
+| 3 | B | Search `library` (word only in P2's description). | P2 is shown. | AC-3.2 |
+| 4 | B | Search `zzqx-no-match`. | Text **"No posts found"** (TR: "İlan bulunamadı"). | AC-3.2 |
+| 5 | B | Search `lost` with filters category = Lost & Found, sub-type = Lost, status = Active, date range = today. | Only P2 is shown; P1 (other category) is not shown. Then change only the status filter to Resolved: the list is empty, because the only Resolved post (P3) has sub-type Found. | AC-3.3 |
+| 6 | B | Open P2. | Full description, location "Library", image area, A's alias (no e-mail), button **Send message**. | AC-3.4, AC-3.8 |
+| 7 | B | Send first message "Hi, I think I found your umbrella." | `POST /api/posts/{P2}/conversations` → `201`; B is taken to the conversation; the message is shown as sent by B. | AC-3.5 |
+| 8 | B | Go back to P2 and send another first message "Are you still looking for it?" | `201` with the **same** conversation id as step 7; B's conversation list has **one** entry for P2. | AC-3.5 |
+| 9 | A | Log in, open Conversations. | One conversation for "Lost blue umbrella" with B's alias; open it: both of B's messages in order. | AC-3.5, AC-3.6 |
+| 10 | A | Reply "Thank you! I can come to the library at 14:00." | `POST /api/conversations/{id}/messages` → `201`; message appears in A's thread. | AC-3.6 |
+| 11 | B | Open the conversation. | A's reply is shown with A's alias. | AC-3.6 |
+| 12 | B | Try to send an empty message, then a 1,001-character message (paste `a` × 1,001), via UI and via API. | UI does not allow sending; API returns `400` for both; nothing is added to the thread. Send exactly 1,000 characters: `201`. | AC-3.6 |
+| 13 | C | Log in; open Conversations; call `GET /api/conversations/{id}/messages` and `POST /api/conversations/{id}/messages` for the A–B conversation. | C's list does not contain it; both calls return `403`. | AC-3.7 |
+| 14 | B | In the Network tab, save the JSON responses of steps 7, 9, 10, 11 (`/api/conversations`, `/api/conversations/{id}/messages`) and search them and the pages for the e-mail regex and for `email`. | 0 matches; only aliases (`counterpartAlias`, `senderAlias`). | AC-3.8 |
+| 15 | B | Open P3 (Resolved). Then call `POST /api/posts/{P3}/conversations` with `{"content":"hello"}`. | No "Send message" option, Resolved badge; API `409` with detail "This post is Resolved and no longer accepts new messages."; UI shows the Turkish text "Bu ilan çözüldü olarak işaretlendiği için artık yeni mesaj kabul etmiyor." when in TR. | AC-3.9 |
+| 16 | Tester | `docker compose exec db psql -U unihelp -d unihelp -c "select id, content_ciphertext, content_iv from messages"` and search the output for `umbrella`, `library`, `Thank`. | Rows exist for all sent messages; 0 matches of the words; all `content_iv` values differ. | AC-3.10 |
+
+**Automated support.** The rules behind steps 7–16 are also covered by automated tests that run in CI on every pull request: `MessageServiceImplTest` (AC-3.5 – AC-3.7, AC-3.9), `MessagingPrivacyIntegrationTest` (TC-04: AC-3.8, AC-3.10 with the real database and encryptor), `AesGcmMessageEncryptorTest` (AC-3.10), `MessageApiErrorFormatTest` (error format of AC-3.6/AC-3.9), and QA Plan TC-06 for search (AC-3.2).
+
+### 4.4 AT-04 — UC4
+
+<!-- TODO: Furkan -->
+
+---
+
+## 5. How Each Test Corresponds to the Acceptance Criteria
+
+### AT-01 (UC1)
+
+<!-- TODO: Furkan -->
+
+### AT-02 (UC2)
+
+<!-- TODO: Enis -->
+
+### AT-03 (UC3)
+
+| Criterion | Checked in steps | Why these steps prove the criterion |
+|---|---|---|
+| AC-3.1 | 1 | Ordering, page size, card fields and the absence of the Resolved post P3 are observed directly in the feed with more than 20 posts. |
+| AC-3.2 | 2, 3, 4 | Upper-case keyword (case-insensitive), a word that appears only in the description (substring of description), and a keyword without result (exact empty-state text). |
+| AC-3.3 | 5 | Keyword plus four filters; the result is checked both for wrong inclusions (P1) and for the empty combination. |
+| AC-3.4 | 6 | All required detail fields and the "Send message" button are checked on one post. |
+| AC-3.5 | 7, 8, 9 | Creation (`201`), reuse of the same conversation, and visibility for both participants. |
+| AC-3.6 | 9 – 12 | Messages in both directions, plus the lower (empty) and upper (1,000/1,001) length boundaries. |
+| AC-3.7 | 13 | A non-participant tries both reading and writing through the API, which bypasses any UI hiding. |
+| AC-3.8 | 6, 14 | Responses of every messaging endpoint and the pages are searched with a regex, so any e-mail address would be found. |
+| AC-3.9 | 15 | Both the UI (no button) and the API (`409` and exact text) are checked for a Resolved post. |
+| AC-3.10 | 16 | The stored rows are inspected directly in PostgreSQL, which is the only place where encryption at rest can be observed. |
+
+Together the steps cover the main flow of UC3 (Design Document §3.4.1, steps 1–5) and its alternative flows 3a, 4a and 5a.
+
+### AT-04 (UC4)
+
+<!-- TODO: Furkan -->
+
+---
+
+## Task Matrix
+
+R = Responsible (wrote the section), C = Contributed / reviewed.
+
+| Section / task | Furkan Yılmaz | Efe Deniz Kahvecioğlu | Enis Talha Öztepe | Muhammed Taha Kaya |
+|---|:-:|:-:|:-:|:-:|
+| Document structure, template and pass/fail rules (§1, §4 template) | | R | | |
+| Contributors list and Table of Contents | | | | |
+| 2 Traceability (structure and UC3 row) | | R | | |
+| 2 Traceability (UC1, UC2, UC4 rows) | | | | |
+| 3.1 / 4.1 / 5 UC1 criteria and AT-01 | | | | |
+| 3.2 / 4.2 / 5 UC2 criteria and AT-02 | | | | |
+| 3.3 / 4.3 / 5 UC3 criteria and AT-03 | | R | | |
+| 3.4 / 4.4 / 5 UC4 criteria and AT-04 | | | | |
