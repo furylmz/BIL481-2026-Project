@@ -10,5 +10,11 @@ spring:
       ddl-auto: ${JPA_DDL_AUTO:update}
     open-in-view: false
 
+unihelp:
+  message:
+    # Base64-encoded 256-bit AES key for message encryption at rest (NFR-02).
+    # Never commit a real key; generate one with: openssl rand -base64 32
+    encryption-key: ${MESSAGE_ENCRYPTION_KEY:}
+
 server:
   port: ${SERVER_PORT:8080}
