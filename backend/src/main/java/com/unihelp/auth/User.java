@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Duration;
 import java.time.Instant;
 
 /**
@@ -69,6 +70,75 @@ public class User {
         this.failedAttempts = 0;
         this.notificationsEnabled = true;
         this.createdAt = Instant.now();
+    }
+
+    /** Administrator account created by the system owner at start-up; active without verification. */
+    public static User administrator(String email, String passwordHash, String displayAlias) {
+        User admin = new User(email, passwordHash, displayAlias);
+        admin.role = Role.ADMIN;
+        admin.status = AccountStatus.ACTIVE;
+        return admin;
+    }
+
+    /** PENDING → ACTIVE after the verification link is used (FR-03). */
+    public void activate() {
+        if (status == AccountStatus.PENDING) {
+            status = AccountStatus.ACTIVE;
+        }
+    }
+
+    /** True while a 15-minute lock is still running (FR-05). */
+    public boolean isLockedAt(Instant now) {
+        return status == AccountStatus.LOCKED && lockedUntil != null && lockedUntil.isAfter(now);
+    }
+
+    /** An expired lock ends: back to ACTIVE with a fresh failure counter (FR-05). */
+    public void releaseExpiredLock(Instant now) {
+        if (status == AccountStatus.LOCKED && !isLockedAt(now)) {
+            status = AccountStatus.ACTIVE;
+            lockedUntil = null;
+            failedAttempts = 0;
+        }
+    }
+
+    /**
+     * Counts one wrong password. The maxAttempts-th consecutive failure locks the account until
+     * now + lockDuration (FR-05). Returns true if this failure locked the account.
+     */
+    public boolean recordFailedLogin(Instant now, int maxAttempts, Duration lockDuration) {
+        failedAttempts++;
+        if (failedAttempts >= maxAttempts) {
+            status = AccountStatus.LOCKED;
+            lockedUntil = now.plus(lockDuration);
+            return true;
+        }
+        return false;
+    }
+
+    /** A correct password resets the failure counter (FR-05). */
+    public void recordSuccessfulLogin() {
+        failedAttempts = 0;
+        lockedUntil = null;
+    }
+
+    /** ACTIVE/LOCKED → SUSPENDED by an administrator (FR-28). */
+    public void suspend() {
+        status = AccountStatus.SUSPENDED;
+        lockedUntil = null;
+    }
+
+    /** SUSPENDED → ACTIVE with a fresh failure counter (FR-28). */
+    public void unsuspend() {
+        if (status == AccountStatus.SUSPENDED) {
+            status = AccountStatus.ACTIVE;
+            failedAttempts = 0;
+            lockedUntil = null;
+        }
+    }
+
+    /** E-mail notification setting in the profile (FR-23). */
+    public void setNotificationsEnabled(boolean notificationsEnabled) {
+        this.notificationsEnabled = notificationsEnabled;
     }
 
     public Long getId() { return id; }

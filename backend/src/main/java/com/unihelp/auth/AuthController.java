@@ -1,33 +1,50 @@
 package com.unihelp.auth;
 
 import com.unihelp.auth.dto.AccountDto;
+import com.unihelp.auth.dto.CsrfTokenDto;
 import com.unihelp.auth.dto.LoginRequest;
 import com.unihelp.auth.dto.MessageResponse;
+import com.unihelp.auth.dto.NotificationSettingsRequest;
 import com.unihelp.auth.dto.RegisterRequest;
+import com.unihelp.auth.security.CurrentUser;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
- * REST contract for UC1 (Design Document §2.3.1); PA-2 stubs only.
- * Session creation, session-id rotation, CSRF and logout are configured with Spring Security in T3.1.
+ * REST endpoints of UC1 (Design Document §2.3.1). {@code POST /api/auth/logout} is handled by the
+ * Spring Security logout filter (see {@code SecurityConfig}): it deletes the session and answers 204.
  */
 @RestController
 @RequestMapping("/api/auth")
 @Validated
 public class AuthController {
     private final AuthService authService;
+    private final SecurityContextRepository securityContextRepository;
 
-    public AuthController(AuthService authService) { this.authService = authService; }
+    public AuthController(AuthService authService, SecurityContextRepository securityContextRepository) {
+        this.authService = authService;
+        this.securityContextRepository = securityContextRepository;
+    }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
@@ -40,16 +57,48 @@ public class AuthController {
         return authService.verify(token);
     }
 
-    /** On success T3.1 stores the security context in a new HTTP session (HttpOnly cookie). */
+    /**
+     * On success the security context is stored in a NEW server-side session (the old one, if
+     * any, is invalidated against session fixation); the browser gets an HttpOnly cookie (FR-05).
+     */
     @PostMapping("/login")
-    public AccountDto login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    public AccountDto login(@Valid @RequestBody LoginRequest request,
+                            HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        AuthService.LoginResult result = authService.authenticate(request);
+
+        HttpSession previous = httpRequest.getSession(false);
+        if (previous != null) {
+            previous.invalidate();
+        }
+        httpRequest.getSession(true);
+
+        var authority = new SimpleGrantedAuthority("ROLE_" + result.principal().role().name());
+        var authentication = UsernamePasswordAuthenticationToken.authenticated(result.principal(), null, List.of(authority));
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        SecurityContextHolder.setContext(context);
+        securityContextRepository.saveContext(context, httpRequest, httpResponse);
+        return result.account();
     }
 
-    /** T3.1: invalidates the server-side session and clears the cookie; always 204. */
-    @PostMapping("/logout")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void logout() {
-        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "PA-2 stub; session handling in T3.1");
+    /** Own profile of the logged-in user; 401 without a session. Used by the SPA on start-up. */
+    @GetMapping("/me")
+    public AccountDto me() {
+        return authService.getOwnAccount(CurrentUser.requireId());
+    }
+
+    /** Turns e-mail notifications on or off (FR-23). */
+    @PatchMapping("/me/notifications")
+    public AccountDto updateNotifications(@Valid @RequestBody NotificationSettingsRequest request) {
+        return authService.setNotificationsEnabled(CurrentUser.requireId(), request.enabled());
+    }
+
+    /**
+     * CSRF bootstrap for the SPA: loading the token writes the {@code XSRF-TOKEN} cookie, whose
+     * value must be sent back as the {@code X-XSRF-TOKEN} header on state-changing requests.
+     */
+    @GetMapping("/csrf")
+    public CsrfTokenDto csrf(CsrfToken token) {
+        return new CsrfTokenDto(token.getHeaderName(), token.getToken());
     }
 }
