@@ -145,7 +145,7 @@ UC3 is accepted when **all** of the following hold:
 | AC-3.6 | FR-19 | Both participants can exchange messages of **1 – 1,000 characters**; each sent message appears in the other participant's thread; an empty message or a message of **1,001** characters is rejected (`400`). |
 | AC-3.7 | FR-19 | A third student who is not a participant gets **`403 Forbidden`** when reading or sending messages in the conversation, and the conversation is **not** in their list. |
 | AC-3.8 | FR-20, NFR-04 | In all conversation and message pages and API responses, the other user is shown **only by display alias**; **0** occurrences of an e-mail address (regex `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`) and **no** JSON key containing `email`. |
-| AC-3.9 | FR-12 (alternative flow 3a) | On a **Resolved** post the "Send message" option is not available, and the API rejects new messages with **`409`** and the message **"This post is Resolved and no longer accepts new messages."** (shown translated in the Turkish UI). |
+| AC-3.9 | FR-12 (alternative flow 3a) | On a **Resolved** post the message field and the "Send message" button are **disabled** (Design Document §3.4.1, flow 3a), and the API rejects new messages with **`409`** and the message **"This post is Resolved and no longer accepts new messages."** (shown translated in the Turkish UI). |
 | AC-3.10 | NFR-02 | The `messages` table contains **no plain text** of the sent messages: `content_ciphertext` does not contain any word of the test messages, and every row has its own IV. |
 
 The response time of the feed and search (NFR-05) is measured by the performance test in QA Plan §2.1 (Enis) and is not repeated here.
@@ -205,7 +205,7 @@ Each test uses the template below.
 | Field | Value |
 |---|---|
 | **Use case / criteria** | UC3 · AC-3.1 – AC-3.10 (FR-14 – FR-17, FR-19, FR-20, FR-12; NFR-02, NFR-04) |
-| **Type** | Manual end-to-end through the UI, with API checks (browser Network tab / `curl`) and one database check |
+| **Type** | End-to-end through the UI, with API checks (browser Network tab / `curl`) and one database check; can be executed manually or with the script `docs/test-results/scripts/at03-run.js` |
 | **Tester** | Efe Deniz Kahvecioğlu |
 
 **Preconditions**
@@ -216,7 +216,7 @@ Each test uses the template below.
    - P1 "Software Engineering textbook" — Student Cooperation / Book, Active
    - P2 "Lost blue umbrella" — Lost & Found / Lost, description "Left near the library entrance", location "Library", Active
    - P3 "Found student card" — Lost & Found / Found, then marked **Resolved**
-4. 21 additional Active posts exist (created by A or C) so that the feed has more than one page.
+4. 21 additional Active posts by C exist, created **before** P1–P3, so that the feed has more than one page and P1, P2 are on page 1.
 
 **Steps**
 
@@ -236,8 +236,8 @@ Each test uses the template below.
 | 12 | B | Try to send an empty message, then a 1,001-character message (paste `a` × 1,001), via UI and via API. | UI does not allow sending; API returns `400` for both; nothing is added to the thread. Send exactly 1,000 characters: `201`. | AC-3.6 |
 | 13 | C | Log in; open Conversations; call `GET /api/conversations/{id}/messages` and `POST /api/conversations/{id}/messages` for the A–B conversation. | C's list does not contain it; both calls return `403`. | AC-3.7 |
 | 14 | B | In the Network tab, save the JSON responses of steps 7, 9, 10, 11 (`/api/conversations`, `/api/conversations/{id}/messages`) and search them and the pages for the e-mail regex and for `email`. | 0 matches; only aliases (`counterpartAlias`, `senderAlias`). | AC-3.8 |
-| 15 | B | Open P3 (Resolved). Then call `POST /api/posts/{P3}/conversations` with `{"content":"hello"}`. | No "Send message" option, Resolved badge; API `409` with detail "This post is Resolved and no longer accepts new messages."; UI shows the Turkish text "Bu ilan çözüldü olarak işaretlendiği için artık yeni mesaj kabul etmiyor." when in TR. | AC-3.9 |
-| 16 | Tester | `docker compose exec db psql -U unihelp -d unihelp -c "select id, content_ciphertext, content_iv from messages"` and search the output for `umbrella`, `library`, `Thank`. | Rows exist for all sent messages; 0 matches of the words; all `content_iv` values differ. | AC-3.10 |
+| 15 | B | Open P3 (Resolved). Then call `POST /api/posts/{P3}/conversations` with `{"content":"hello"}`. | Message field and "Send message" button disabled, Resolved badge; API `409` with detail "This post is Resolved and no longer accepts new messages."; UI shows the Turkish text "Bu ilan çözüldü olarak işaretlendiği için artık yeni mesaj kabul etmiyor." when in TR. | AC-3.9 |
+| 16 | Tester | `docker compose exec db psql -U unihelp -d unihelp -c "select id, content_ciphertext, content_iv from messages"` and search the output for `umbrella`, `library`, `Thank`. | One row per stored message (4: steps 7, 8, 10 and the 1,000-character message of step 12); 0 matches of the words; all `content_iv` values differ. | AC-3.10 |
 
 **Automated support.** The rules behind steps 7–16 are also covered by automated tests that run in CI on every pull request: `MessageServiceImplTest` (AC-3.5 – AC-3.7, AC-3.9), `MessagingPrivacyIntegrationTest` (TC-04: AC-3.8, AC-3.10 with the real database and encryptor), `AesGcmMessageEncryptorTest` (AC-3.10), `MessageApiErrorFormatTest` (error format of AC-3.6/AC-3.9), and QA Plan TC-06 for search (AC-3.2).
 

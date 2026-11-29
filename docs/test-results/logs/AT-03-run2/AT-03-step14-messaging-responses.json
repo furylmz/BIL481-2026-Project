@@ -1,0 +1,127 @@
+[
+  {
+    "step": 7,
+    "body": {
+      "id": 1,
+      "postId": 23,
+      "postTitle": "Lost blue umbrella",
+      "counterpartAlias": "SilverRaven858",
+      "createdAt": "2026-11-29T14:29:03.411500364Z",
+      "firstMessage": {
+        "id": 1,
+        "conversationId": 1,
+        "senderAlias": "CleverHawk881",
+        "sentByMe": true,
+        "content": "Hi, I think I found your umbrella.",
+        "sentAt": "2026-11-29T14:29:03.417258845Z"
+      }
+    }
+  },
+  {
+    "step": 8,
+    "body": {
+      "id": 1,
+      "postId": 23,
+      "postTitle": "Lost blue umbrella",
+      "counterpartAlias": "SilverRaven858",
+      "createdAt": "2026-11-29T14:29:03.411500Z",
+      "firstMessage": {
+        "id": 2,
+        "conversationId": 1,
+        "senderAlias": "CleverHawk881",
+        "sentByMe": true,
+        "content": "Are you still looking for it?",
+        "sentAt": "2026-11-29T14:29:03.520738909Z"
+      }
+    }
+  },
+  {
+    "step": 8,
+    "body": [
+      {
+        "id": 1,
+        "postId": 23,
+        "postTitle": "Lost blue umbrella",
+        "counterpartAlias": "SilverRaven858",
+        "lastMessagePreview": "Are you still looking for it?",
+        "lastMessageAt": "2026-11-29T14:29:03.520739Z",
+        "unreadCount": 0
+      }
+    ]
+  },
+  {
+    "step": 9,
+    "body": [
+      {
+        "id": 1,
+        "postId": 23,
+        "postTitle": "Lost blue umbrella",
+        "counterpartAlias": "CleverHawk881",
+        "lastMessagePreview": "Are you still looking for it?",
+        "lastMessageAt": "2026-11-29T14:29:03.520739Z",
+        "unreadCount": 2
+      }
+    ]
+  },
+  {
+    "step": 9,
+    "body": [
+      {
+        "id": 1,
+        "conversationId": 1,
+        "senderAlias": "CleverHawk881",
+        "sentByMe": false,
+        "content": "Hi, I think I found your umbrella.",
+        "sentAt": "2026-11-29T14:29:03.417259Z"
+      },
+      {
+        "id": 2,
+        "conversationId": 1,
+        "senderAlias": "CleverHawk881",
+        "sentByMe": false,
+        "content": "Are you still looking for it?",
+        "sentAt": "2026-11-29T14:29:03.520739Z"
+      }
+    ]
+  },
+  {
+    "step": 10,
+    "body": {
+      "id": 3,
+      "conversationId": 1,
+      "senderAlias": "SilverRaven858",
+      "sentByMe": true,
+      "content": "Thank you! I can come to the library at 14:00.",
+      "sentAt": "2026-11-29T14:29:04.539949835Z"
+    }
+  },
+  {
+    "step": 11,
+    "body": [
+      {
+        "id": 1,
+        "conversationId": 1,
+        "senderAlias": "CleverHawk881",
+        "sentByMe": true,
+        "content": "Hi, I think I found your umbrella.",
+        "sentAt": "2026-11-29T14:29:03.417259Z"
+      },
+      {
+        "id": 2,
+        "conversationId": 1,
+        "senderAlias": "CleverHawk881",
+        "sentByMe": true,
+        "content": "Are you still looking for it?",
+        "sentAt": "2026-11-29T14:29:03.520739Z"
+      },
+      {
+        "id": 3,
+        "conversationId": 1,
+        "senderAlias": "SilverRaven858",
+        "sentByMe": false,
+        "content": "Thank you! I can come to the library at 14:00.",
+        "sentAt": "2026-11-29T14:29:04.539950Z"
+      }
+    ]
+  }
+]

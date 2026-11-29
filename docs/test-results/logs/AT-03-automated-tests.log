@@ -1,0 +1,22 @@
+mvn -B verify — 2026-11-29 13:18 UTC — branch docs/efe-pa3 (f70309a)
+
+[INFO] Running com.unihelp.post.PostPersistenceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.534 s -- in com.unihelp.post.PostPersistenceTest
+[INFO] Running com.unihelp.auth.AuthDtoPrivacyTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in com.unihelp.auth.AuthDtoPrivacyTest
+[INFO] Running com.unihelp.UniHelpApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.071 s -- in com.unihelp.UniHelpApplicationTests
+[INFO] Running com.unihelp.message.AesGcmMessageEncryptorTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.024 s -- in com.unihelp.message.AesGcmMessageEncryptorTest
+[INFO] Running com.unihelp.message.MessagingPrivacyIntegrationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.145 s -- in com.unihelp.message.MessagingPrivacyIntegrationTest
+[INFO] Running com.unihelp.message.MessageDtoPrivacyTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.unihelp.message.MessageDtoPrivacyTest
+[INFO] Running com.unihelp.message.MessageApiErrorFormatTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.848 s -- in com.unihelp.message.MessageApiErrorFormatTest
+[INFO] Running com.unihelp.message.MessageServiceImplTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.345 s -- in com.unihelp.message.MessageServiceImplTest
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+message package line coverage: 151/157 = 96.2%
+MessageServiceImpl line coverage: 82/82 = 100.0%
