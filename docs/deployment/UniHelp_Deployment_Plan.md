@@ -296,7 +296,7 @@ The SPA calls the API with the relative base path `/api` (`frontend/src/api/unih
 
 **Auth handoff:** `CurrentActor` accepts only `HttpServletRequest.getUserPrincipal()` whose name is the numeric persisted user id, and rechecks ACTIVE/ADMIN against the database. Furkan must establish this trusted principal after session authentication (or adapt this one boundary to his principal type) and enforce session/CSRF security. Headers/form fields cannot establish identity. `UserQuery.getDisplayAlias` and `AuthService.setSuspended` must be implemented by UC1; the latter must invalidate sessions. No replacement authentication is shipped by Enis.
 
-**Integration status:** this module was tested locally on H2 plus filesystem. Docker is unavailable on this host; no new container deployment is claimed. The parent deployment text and frontend/nginx setup are Efe's draft, imported from `origin/docs/efe-pa3` (3379357); merge that prerequisite and retain these image-volume settings, then redeploy the integrated final main.
+**Integration status:** this module was tested locally on H2 plus filesystem. Docker is unavailable on this host; no new container deployment is claimed. The parent deployment text and frontend/nginx setup are Efe's draft, imported from `origin/docs/efe-pa3` (3379357); that prerequisite is now integrated from main `f5f1e5d`; retain both message encryption and image-volume settings when deploying the integrated final main.
 
 #### 3.5.3 Frontend (Taha)
 

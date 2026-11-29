@@ -102,7 +102,6 @@ public class PostServiceImpl implements PostService {
                         post.getCategory(), post.getSubtype(), post.getStatus(), post.getCreatedAt(),
                         aliases.computeIfAbsent(post.getAuthorId(), users::getDisplayAlias)));
     }
-    public record ImageContent(byte[] bytes, String mediaType) { }
     @Transactional(readOnly = true)
     public ImageContent image(Long postId, Long userId) {
         getDetail(postId, userId);

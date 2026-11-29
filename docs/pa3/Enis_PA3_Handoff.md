@@ -16,6 +16,15 @@ to the existing AuthService contract rather than implementing another authentica
 - `docs/deployment/UniHelp_Deployment_Plan.md`: Enis image/database configuration, fixtures and integration boundary (§3.5.2).
 - `docs/test-results/UniHelp_Test_Results_Report.md` and `logs/AT-02-*.txt`: actual module results, observed blockers and analysis.
 
+## Current integration update
+
+Main `f5f1e5d` has been merged into this branch, including Efe's messaging and PA-3
+skeleton documents. Conflicts in Compose and the three documents were resolved preserving
+Enis's filled sections and the other contributors' content. Message encryption and private
+image volumes both remain configured. Post-merge Maven verify passed **50 tests**, with
+0 failures/errors/skips. See `docs/test-results/logs/AT-02-merged-main-verify.txt`.
+The original 26-test run below is historical, before Efe's merged tests were included.
+
 ## Validation
 
 Maven verify passed: **26 tests, 0 failures, 0 errors, 0 skipped**. This includes 14 new
@@ -46,9 +55,9 @@ Before the final demo run:
 2. AuthService implements `getDisplayAlias` and `setSuspended` (including session invalidation).
    These existing contracts remain stubs on the tested main. Reporting/auto-hide remains
    Furkan's implementation; admin restore already marks all stored reports reviewed.
-3. Merge Efe's messaging and deployment prerequisites and keep the backend image volume.
+3. Efe's messaging and deployment prerequisites are now merged; keep the backend image volume.
    The three PA-3 document skeletons were read from `origin/docs/efe-pa3` at `3379357`;
-   they are not yet on main. Their other authors' sections/TODOs are preserved. Coordinate
+   they have since been merged on main (`f5f1e5d`). Their other authors' sections/TODOs are preserved. Coordinate
    document merges with that branch rather than replacing the whole files with an old copy.
 4. Deploy the integrated main with PostgreSQL, create test accounts through real UC1 and
    repeat all AT-02 steps. Record browser/XSS checks, real messaging rejection and restart

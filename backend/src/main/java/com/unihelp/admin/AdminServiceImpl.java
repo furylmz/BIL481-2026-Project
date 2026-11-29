@@ -16,14 +16,14 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 public class AdminServiceImpl implements AdminService {
     private final PostRepository posts;
-    private final PostServiceImpl postService;
+    private final PostService postService;
     private final ReportRepository reports;
     private final UserRepository accounts;
     private final AuthService auth;
     private final UserQuery aliases;
     private final CurrentActor actor;
     private final AuditRepository audit;
-    public AdminServiceImpl(PostRepository posts, PostServiceImpl postService, ReportRepository reports,
+    public AdminServiceImpl(PostRepository posts, PostService postService, ReportRepository reports,
                             UserRepository accounts, AuthService auth, UserQuery aliases,
                             CurrentActor actor, AuditRepository audit) {
         this.posts = posts; this.postService = postService; this.reports = reports;

@@ -33,10 +33,10 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/posts")
 @Validated
 public class PostController {
-    private final PostServiceImpl postService;
+    private final PostService postService;
     private final com.unihelp.common.CurrentActor actor;
 
-    public PostController(PostServiceImpl postService, com.unihelp.common.CurrentActor actor) { this.postService = postService; this.actor = actor; }
+    public PostController(PostService postService, com.unihelp.common.CurrentActor actor) { this.postService = postService; this.actor = actor; }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
@@ -68,7 +68,7 @@ public class PostController {
 
     @GetMapping("/{id}/image")
     public org.springframework.http.ResponseEntity<byte[]> image(@PathVariable("id") Long id) {
-        PostServiceImpl.ImageContent image = postService.image(id, currentUserId());
+        PostService.ImageContent image = postService.image(id, currentUserId());
         return org.springframework.http.ResponseEntity.ok().contentType(MediaType.parseMediaType(image.mediaType()))
                 .header("X-Content-Type-Options", "nosniff").header("Cache-Control", "private, no-store").body(image.bytes());
     }

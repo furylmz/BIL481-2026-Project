@@ -3,9 +3,6 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 6MB
-  mvc:
-    problemdetails:
-      enabled: true
   application:
     name: unihelp-backend
   datasource:
@@ -16,10 +13,19 @@ spring:
     hibernate:
       ddl-auto: ${JPA_DDL_AUTO:update}
     open-in-view: false
+  mvc:
+    # RFC 9457 Problem Details: error responses carry the user-facing message in "detail"
+    # (Design Document §2.3.1); the frontend reads this field.
+    problemdetails:
+      enabled: true
+
+unihelp:
+  message:
+    # Base64-encoded 256-bit AES key for message encryption at rest (NFR-02).
+    # Never commit a real key; generate one with: openssl rand -base64 32
+    encryption-key: ${MESSAGE_ENCRYPTION_KEY:}
+  posts:
+    image-directory: ${POST_IMAGE_DIRECTORY:./data/post-images}
 
 server:
   port: ${SERVER_PORT:8080}
-
-unihelp:
-  posts:
-    image-directory: ${POST_IMAGE_DIRECTORY:./data/post-images}

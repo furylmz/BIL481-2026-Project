@@ -17,6 +17,10 @@ import org.springframework.web.multipart.MultipartFile;
  * Responses expose authorAlias only, never authorId or e-mail (NFR-04).
  */
 public interface PostService extends PostQuery {
+    record ImageContent(byte[] bytes, String mediaType) { }
+    ImageContent image(Long postId, Long currentUserId);
+    /** Internal deletion primitive: callers must authorize and lock the post first. */
+    void remove(Post post);
     PostDetailDto create(Long currentUserId, PostWriteRequest request, MultipartFile image);
     PostDetailDto getDetail(Long postId, Long currentUserId);
     PostDetailDto update(Long postId, Long currentUserId, PostWriteRequest request, MultipartFile image);

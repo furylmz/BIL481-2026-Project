@@ -153,6 +153,10 @@ Two defects found during development were corrected and regression-tested: negat
 
 Remaining blockers: merge real UC1, agree its principal representation with `CurrentActor`, implement alias lookup and suspension/session invalidation, and merge Efe's messaging branch. Then deploy the integrated build with PostgreSQL plus persistent image volume and repeat every AT-02 browser/API step, including XSS execution, resolved-post messaging, CSRF and image persistence across restart. Replace this blocked result only after recording that real run. No NFR-05/11 load or live PostgreSQL performance result was measured here.
 
+**Post-merge regression run — 29-11-2026 16:43 Europe/Istanbul.** Integrated main `f5f1e5d` (Efe messaging and PA-3 documents) with Enis's branch. Maven verify: **50 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS**. The initial 26-case run above remains historical evidence for `ba05d0f`.
+
+The merge preserved both the message encryption key and the post-image directory/volume. Duplicate YAML mappings introduced by automatic merging were consolidated. Post/admin callers now depend on `PostService` rather than its concrete implementation, so Efe's interface-based messaging integration fixtures can substitute the service correctly. No messaging test was disabled or weakened. Full UI/session acceptance is still blocked by the unimplemented UC1 boundary. Raw output: [`logs/AT-02-merged-main-verify.txt`](logs/AT-02-merged-main-verify.txt).
+
 ### 3.3 AT-03
 
 **Why the test failed.** AT-03 is an end-to-end scenario: a logged-in student finds a post and writes to its author. In run 1 the steps were blocked before reaching the messaging part, because three functions from other scenarios were not available in the deployed build:

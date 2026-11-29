@@ -8,3 +8,12 @@ spring:
     hibernate:
       ddl-auto: create-drop
     open-in-view: false
+  mvc:
+    # Same as src/main/resources/application.yml (this file replaces it in tests).
+    problemdetails:
+      enabled: true
+
+unihelp:
+  message:
+    # Test-only 32-byte key; never used outside automated tests.
+    encryption-key: dGVzdC1rZXktZm9yLXVuaWhlbHAtdGVzdHMtb25seSE=
