@@ -213,7 +213,9 @@ Keep the same `.env` file for the whole demo. If the key is lost or changed, exi
 Only code that passed CI is deployed:
 
 1. Every change is made on a branch and merged into `main` through a pull request reviewed by another member (NFR-10).
-2. The GitHub Actions workflow `.github/workflows/ci.yml` runs on every pull request and on every push to `main`: it sets up Java 21 and runs `mvn -B verify` (compile, all unit and integration tests, JaCoCo coverage report).
+2. The GitHub Actions workflow `.github/workflows/ci.yml` runs on every pull request and on every push to `main` with two jobs:
+   - **Backend build and test:** Java 21, `mvn -B verify` (compile, all unit and integration tests, JaCoCo coverage report);
+   - **Frontend test and build:** Node 22, `npm ci`, `npx vitest run` (Vitest + React Testing Library), `npm run build` (Vite).
 3. The demo is deployed from `main` (§2.2).
 
 ### 2.6 Backup and Restore
