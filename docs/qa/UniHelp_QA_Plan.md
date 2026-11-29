@@ -87,7 +87,7 @@ Roles: Efe (QA / Test Lead) owns this plan, unit/integration tests and the test 
 - The GitHub Actions workflow `.github/workflows/ci.yml` runs on **every pull request** and on every push to `main`.
 - It builds the backend with Java 21 and runs `mvn -B verify`, which compiles the code, runs all unit and integration tests and creates the JaCoCo coverage report (uploaded as the `jacoco-report` build artifact).
 - Team rule: a pull request is merged only when the CI check is green and at least one other team member has approved it (NFR-10). The reviewer checks both before merging.
-- Frontend build and test steps are added to the workflow when the frontend views are implemented (Sprint 1).
+- A second job, **Frontend test and build**, sets up Node 22 and runs `npm ci`, the Vitest + React Testing Library tests (`npx vitest run`) and the production build (`npm run build`). It was added in PA-3 once the frontend views were implemented. A pull request is mergeable only when both jobs are green.
 
 ---
 
