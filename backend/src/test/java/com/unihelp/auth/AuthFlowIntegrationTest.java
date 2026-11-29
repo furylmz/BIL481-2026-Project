@@ -132,12 +132,8 @@ class AuthFlowIntegrationTest {
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(body("x@etu.edu.tr", "Secret123")))
                 .andExpect(status().isForbidden());
-        // CSRF bootstrap is open to guests and sets the cookie the SPA reads.
-        MvcResult csrfResult = mvc.perform(get("/api/auth/csrf"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.headerName").value("X-XSRF-TOKEN"))
-                .andReturn();
-        assertNotNull(csrfResult.getResponse().getCookie("XSRF-TOKEN"));
+        // The CSRF bootstrap itself is checked in CsrfBootstrapIntegrationTest, in a context
+        // where the spring-security-test csrf() helper has not replaced the token repository.
     }
 
     @Test
