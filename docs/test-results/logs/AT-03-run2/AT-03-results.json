@@ -1,0 +1,121 @@
+{
+  "accounts": {
+    "A": "SilverRaven858",
+    "B": "CleverHawk881",
+    "C": "WittyOwl709"
+  },
+  "results": [
+    {
+      "step": 1,
+      "criteria": "AC-3.1",
+      "expected": "20 Active posts newest first, P2 before P1, P3 absent, card fields with alias",
+      "observed": "API page size 20, all Active=true, newest first=true, P2 before P1=true, P3 absent=true, fields+alias=true; UI cards=20",
+      "result": "Pass"
+    },
+    {
+      "step": 2,
+      "criteria": "AC-3.2",
+      "expected": "Upper-case keyword finds \"Lost blue umbrella\"",
+      "observed": "results: [\"Lost blue umbrella\"]",
+      "result": "Pass"
+    },
+    {
+      "step": 3,
+      "criteria": "AC-3.2",
+      "expected": "Word only in the description finds P2",
+      "observed": "results: [\"Lost blue umbrella\"]",
+      "result": "Pass"
+    },
+    {
+      "step": 4,
+      "criteria": "AC-3.2",
+      "expected": "\"İlan bulunamadı\" / \"No posts found\"",
+      "observed": "cards=0, text=\"İlan bulunamadı\"",
+      "result": "Pass"
+    },
+    {
+      "step": 5,
+      "criteria": "AC-3.3",
+      "expected": "Only P2 with Active; empty with Resolved",
+      "observed": "Active → 200 ids [23]; Resolved → 200 count 0",
+      "result": "Pass"
+    },
+    {
+      "step": 6,
+      "criteria": "AC-3.4, AC-3.8",
+      "expected": "Description, location, image, author alias, Send message; no e-mail",
+      "observed": "description=true, location=true, image=1, alias=true, send button=1, e-mail on page=false",
+      "result": "Pass"
+    },
+    {
+      "step": 7,
+      "criteria": "AC-3.5",
+      "expected": "201, conversation opened, message shown as sent by B",
+      "observed": "status 201, conversation 1, url /conversations/1, sentByMe=true",
+      "result": "Pass"
+    },
+    {
+      "step": 8,
+      "criteria": "AC-3.5",
+      "expected": "Same conversation id; one entry for P2",
+      "observed": "status 201, id 1 (step 7: 1), entries for P2: 1",
+      "result": "Pass"
+    },
+    {
+      "step": 9,
+      "criteria": "AC-3.5, AC-3.6",
+      "expected": "One conversation with B's alias; both messages in order",
+      "observed": "list 200: 1 conversation(s), counterpart CleverHawk881; messages [\"Hi, I think I found your umbrella.\",\"Are you still looking for it?\"]",
+      "result": "Pass"
+    },
+    {
+      "step": 10,
+      "criteria": "AC-3.6",
+      "expected": "201, reply stored",
+      "observed": "status 201, senderAlias SilverRaven858",
+      "result": "Pass"
+    },
+    {
+      "step": 11,
+      "criteria": "AC-3.6",
+      "expected": "A's reply shown with A's alias",
+      "observed": "last message \"Thank you! I can come to the library at 14:00.\" by SilverRaven858; UI shows reply=true",
+      "result": "Pass"
+    },
+    {
+      "step": 12,
+      "criteria": "AC-3.6",
+      "expected": "empty → 400, 1,001 → 400, 1,000 → 201",
+      "observed": "empty 400, 1,001 400, 1,000 201",
+      "result": "Pass"
+    },
+    {
+      "step": 13,
+      "criteria": "AC-3.7",
+      "expected": "Not in C's list; read 403; send 403",
+      "observed": "C list contains it=false, read 403, send 403",
+      "result": "Pass"
+    },
+    {
+      "step": 14,
+      "criteria": "AC-3.8",
+      "expected": "0 e-mail addresses, no e-mail key, aliases only",
+      "observed": "7 responses scanned: e-mail pattern found=false, e-mail key=false; other participant's e-mail on conversation pages=false",
+      "result": "Pass"
+    },
+    {
+      "step": 15,
+      "criteria": "AC-3.9",
+      "expected": "Message field and Send button disabled; 409 with exact text; Turkish text in UI",
+      "observed": "textarea disabled=true, button disabled=true, TR banner=true, API 409 \"This post is Resolved and no longer accepts new messages.\"",
+      "result": "Pass"
+    },
+    {
+      "step": 16,
+      "criteria": "AC-3.10",
+      "expected": "4 rows (one per stored message); no plain text; one IV per row",
+      "observed": "4 rows, plain text found=false, distinct IVs=4",
+      "result": "Pass"
+    }
+  ]
+}

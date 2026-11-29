@@ -47,8 +47,8 @@
 |---|---|
 | Tests | AT-01 – AT-04 as defined in the Acceptance Tests and Acceptance Criteria document |
 | System under test | Docker Compose deployment (Deployment Plan §2) |
-| Build | <!-- TODO: Efe — commit SHA of the final `main` used for the final run --> |
-| Date of the final run | <!-- TODO: Efe --> |
+| Build | AT-03 run 2: `main` at `1b3e88a` (after PR #10, all four modules merged); other tests: see their sections |
+| Date of the final run | AT-03 run 2: 29-11-2026 14:28 UTC (17:28 Türkiye time) |
 | Browser | Chrome (desktop, 1280 × 800) |
 | Testers | Each scenario is tested by its owner: AT-01 and AT-04 Furkan, AT-02 Enis, AT-03 Efe |
 
@@ -60,7 +60,7 @@ Result values: **Pass** (all steps pass), **Fail** (at least one step fails), **
 |---|---|---|---|---|
 | AT-01 | UC1 — Register, verify & log in | AC-1.x | <!-- TODO: Furkan --> | |
 | AT-02 | UC2 — Create and manage a post | AC-2.1–AC-2.9 | **Fail (blocked)** for full demo; automated module checks pass | UC1 login remains 501; no trusted production principal/session can be issued yet |
-| AT-03 | UC3 — Search the feed and contact the author | AC-3.1 – AC-3.10 | **Fail (blocked)** in the run of 29-11-2026 13:17 UTC | Login (UC1) and post endpoints (UC2) not yet available; messaging rules pass in automated tests |
+| AT-03 | UC3 — Search the feed and contact the author | AC-3.1 – AC-3.10 | **Pass** (run 2, 29-11-2026 14:28 UTC: 16/16 steps) | Run 1 was blocked by missing UC1/UC2 functions (§3.3); one observation outside UC3 (unread counter, FR-21) |
 | AT-04 | UC4 — Report, auto-hide, admin review | AC-4.x | <!-- TODO: Furkan --> | |
 
 ---
@@ -98,7 +98,7 @@ JaCoCo: post package 196/207 lines (94.7%), admin package 62/64 (96.9%) in this 
 
 ### 2.3 AT-03 — UC3
 
-**Run 1 — 29-11-2026 13:17 UTC**, deployment of branch `docs/efe-pa3` (messaging backend) merged with the frontend of PR #6, Docker Compose as in the Deployment Plan. Executed through the API with `curl` via the nginx frontend (`http://localhost:8081/api`), because the UI cannot get past the login page without the auth endpoints.
+**Run 1 (historical) — 29-11-2026 13:17 UTC**, deployment of branch `docs/efe-pa3` (messaging backend) merged with the frontend of PR #6, Docker Compose as in the Deployment Plan. Executed through the API with `curl` via the nginx frontend (`http://localhost:8081/api`), because the UI cannot get past the login page without the auth endpoints.
 
 | Step | Criteria | Observed result | Result |
 |---|---|---|---|
@@ -131,7 +131,33 @@ JaCoCo: post package 196/207 lines (94.7%), admin package 62/64 (96.9%) in this 
 
 Coverage: `MessageServiceImpl` 100 % of lines (82/82), `message` package 96.2 % (151/157), maximum cyclomatic complexity 5, which meets QA Plan §2.4 (≥ 70 %, ≤ 10).
 
-<!-- TODO: Efe — run AT-03 again end to end after the UC1 and UC2 pull requests are merged, and add "Run 2" here. -->
+**Run 2 — 29-11-2026 14:28 UTC (final)**, `main` at `1b3e88a` with all four modules merged, deployed on a fresh database with `./scripts/deploy.sh` (Deployment Plan §2.2). The steps of Acceptance Tests §4.3 were executed in Chromium (1280 × 800, Turkish UI) with the script [`scripts/at03-run.js`](scripts/at03-run.js): UI steps in the browser, API checks through the same logged-in browser session (session cookie + CSRF header), step 16 with `psql`. Accounts were registered and verified through UC1 (verification links taken from the backend log, `MAIL_ENABLED=false`); the system assigned the aliases A = `SilverRaven858`, B = `CleverHawk881`, C = `WittyOwl709`.
+
+| Step | Criteria | Observed result | Result |
+|---|---|---|---|
+| Preconditions | — | A, B, C: register `201`, verify `200`, login `200`; 21 extra posts by C, then P1, P2 (with image), P3 created `201`; P3 resolved `200` | Pass |
+| 1 Feed | AC-3.1 | Page 1: 20 posts (API and 20 cards in the UI), all Active, newest first, P2 before P1, P3 not shown, every card with title, snippet, category, time and author alias | **Pass** |
+| 2 Search `UMBRELLA` | AC-3.2 | UI result: "Lost blue umbrella" | **Pass** |
+| 3 Search `library` | AC-3.2 | UI result: "Lost blue umbrella" (word only in the description) | **Pass** |
+| 4 Search without match | AC-3.2 | 0 cards, text "İlan bulunamadı" | **Pass** |
+| 5 Keyword + filters | AC-3.3 | Active: only P2; status Resolved: 0 posts | **Pass** |
+| 6 Post detail | AC-3.4, AC-3.8 | Description, location "Library", image, author alias and "Mesaj Gönder" shown; no e-mail address on the page | **Pass** |
+| 7 First message (UI) | AC-3.5 | `201`, conversation 1 opened at `/conversations/1`, message marked as sent by B | **Pass** |
+| 8 Second first message | AC-3.5 | `201` with the same conversation id 1; B's list has one entry for P2 | **Pass** |
+| 9 A opens conversations | AC-3.5, AC-3.6 | One conversation, counterpart `CleverHawk881`; both messages in order | **Pass** |
+| 10 A replies | AC-3.6 | `201`, sender alias `SilverRaven858` | **Pass** |
+| 11 B sees the reply | AC-3.6 | Reply shown in B's thread with A's alias | **Pass** |
+| 12 Length boundaries | AC-3.6 | Empty `400`, 1,001 characters `400`, 1,000 characters `201` | **Pass** |
+| 13 Non-participant C | AC-3.7 | Not in C's list; read `403`; send `403` | **Pass** |
+| 14 E-mail scan | AC-3.8 | 7 messaging responses and both conversation pages: 0 e-mail addresses, no e-mail key | **Pass** |
+| 15 Resolved post | AC-3.9 | Message field and button disabled, Turkish banner shown; API `409` "This post is Resolved and no longer accepts new messages." | **Pass** |
+| 16 Database | AC-3.10 | 4 rows (one per stored message), no plain text, 4 different IVs | **Pass** |
+
+**Result of run 2: Pass — 16/16 steps, all criteria AC-3.1 – AC-3.10 met.**
+
+The first execution of run 2 (14:27 UTC) reported steps 15 and 16 as failed although the system behaved correctly. Both were errors in the test script's checks, not in the system: step 15 expected the message form to be absent, while the design (Design Document §3.4.1, flow 3a) and the UI disable it; step 16 expected at least 5 stored messages, while the test stores exactly 4. The checks and the wording of AT-03 were corrected, the database was reset and the test was run again (the result above). The log of the first execution is kept: [`logs/AT-03-run2/AT-03-run2-first-attempt.log`](logs/AT-03-run2/AT-03-run2-first-attempt.log).
+
+**Automated tests on the same build:** `mvn -B verify` on `main` `1b3e88a` → **75 tests, 0 failures, 0 errors**; all 27 messaging tests pass; `MessageServiceImpl` line coverage 100 % (89/89) ([`logs/AT-03-run2/AT-03-automated-tests.log`](logs/AT-03-run2/AT-03-automated-tests.log)).
 
 ### 2.4 AT-04 — UC4
 
@@ -159,7 +185,7 @@ The merge preserved both the message encryption key and the post-image directory
 
 ### 3.3 AT-03
 
-**Why the test failed.** AT-03 is an end-to-end scenario: a logged-in student finds a post and writes to its author. In run 1 the steps were blocked before reaching the messaging part, because three functions from other scenarios were not available in the deployed build:
+**Run 1 — why the test failed.** AT-03 is an end-to-end scenario: a logged-in student finds a post and writes to its author. In run 1 the steps were blocked before reaching the messaging part, because three functions from other scenarios were not available in the deployed build:
 
 | # | Missing function | Effect on AT-03 | Owner / task |
 |---|---|---|---|
@@ -175,12 +201,15 @@ The messaging part itself showed **no defect**: the only step that could run (st
 - Error messages were not reaching the frontend (only `HTTP <status>`). Enabling RFC 9457 Problem Details fixed this for all modules (Deployment Plan §3.6, C2).
 - The Resolved-post error text differed from the text in the frontend error map; it now matches, so the Turkish UI shows the translated message.
 
-**Proposed solutions**
+**Solutions applied after run 1**
 
-1. Merge the UC1 implementation (F1, F2). `MessageController.currentUserId()` then reads the user id from the security context; no other change in the messaging module is needed because it already depends only on `UserQuery`.
-2. Merge the post implementation (F3). `MessageServiceImpl` already calls `PostQuery.getPostSummary`; no change is needed.
-3. Re-deploy from `main` with `./scripts/deploy.sh` on a fresh database and run AT-03 again (run 2).
-4. Until then, keep the automated messaging tests in CI so that the messaging rules cannot regress.
+1. The UC1 implementation was merged (PR #10): `MessageController` takes the user id from the session (`CurrentUser.requireId()`); `/api/auth/me` and `/api/auth/csrf` exist.
+2. The post implementation was merged (PR #9): `PostQuery.getPostSummary` and the feed/search/detail endpoints work. No change in the messaging business logic was needed, because it depended only on the `PostQuery` / `UserQuery` interfaces.
+3. The system was re-deployed from `main` on a fresh database and AT-03 was run again (run 2): **Pass, 16/16**.
+
+**Run 2 — analysis.** All acceptance criteria of UC3 are met in the deployed system: search and filters behave as specified, the conversation is private to its two participants (a third student gets `403` even when calling the API directly), only display aliases are exchanged, Resolved posts reject messages in the UI and in the API, and the database stores only ciphertext with a unique IV per message.
+
+**Observation outside the UC3 criteria (FR-21, Should).** When a participant opens a conversation, the unread counter in the conversation list on the same page still shows the old value (`1 okunmamış` in [`AT-03-step11-reply-B.png`](logs/AT-03-run2/AT-03-step11-reply-B.png)). The backend marks the messages as read when the thread is loaded (verified by `MessageServiceImplTest`), but `ConversationPage` loads the list only once when the page opens and does not reload it after a thread is opened. Proposed solution: reload the conversation list (or set the opened conversation's `unreadCount` to 0) after `getConversationMessages` succeeds. Owner: frontend (Taha). Not part of AC-3.1 – AC-3.10, so it does not change the result of AT-03.
 
 ### 3.4 AT-04
 
@@ -192,11 +221,29 @@ The messaging part itself showed **no defect**: the only step that could run (st
 
 | File | Content |
 |---|---|
-| [`logs/AT-03-api-run.log`](logs/AT-03-api-run.log) | Requests and responses of AT-03 run 1 through the deployed nginx (`curl`), including the `501`/`404` responses that blocked the test and the `400` responses of step 12 |
-| [`logs/AT-03-automated-tests.log`](logs/AT-03-automated-tests.log) | `mvn -B verify` summary for the same build: 35 tests, 0 failures; JaCoCo coverage of the messaging module |
+| [`scripts/at03-run.js`](scripts/at03-run.js) | Script that executes the AT-03 steps (Playwright + API + `psql`); usage in its header |
+| [`logs/AT-03-run2/AT-03-run.log`](logs/AT-03-run2/AT-03-run.log) | Run 2 (final): preconditions and the observed result of all 16 steps |
+| [`logs/AT-03-run2/AT-03-results.json`](logs/AT-03-run2/AT-03-results.json) | Run 2: expected vs. observed result per step, aliases of the test accounts |
+| `logs/AT-03-run2/AT-03-step*.png` | Run 2 screenshots: feed (1), search (2), empty result (4), detail (6), conversation of B (7) and A (9), reply (11), Resolved post (15) |
+| [`logs/AT-03-run2/AT-03-step14-messaging-responses.json`](logs/AT-03-run2/AT-03-step14-messaging-responses.json) | Run 2: the 7 messaging API responses scanned in step 14 |
+| [`logs/AT-03-run2/AT-03-step16-messages-table.txt`](logs/AT-03-run2/AT-03-step16-messages-table.txt) | Run 2: `messages` table (ciphertext and IV) inspected in step 16 |
+| [`logs/AT-03-run2/AT-03-automated-tests.log`](logs/AT-03-run2/AT-03-automated-tests.log) | `mvn -B verify` on the same build: 75 tests, 0 failures; messaging tests and coverage |
+| [`logs/AT-03-run2/AT-03-run2-first-attempt.log`](logs/AT-03-run2/AT-03-run2-first-attempt.log) | First execution of run 2 with the two incorrect script checks (see §2.3) |
+| [`logs/AT-03-api-run.log`](logs/AT-03-api-run.log) | Run 1 (historical): requests and responses through the deployed nginx (`curl`), including the `501`/`404` responses that blocked the test and the `400` responses of step 12 |
+| [`logs/AT-03-automated-tests.log`](logs/AT-03-automated-tests.log) | Run 1 (historical): `mvn -B verify` summary for that build: 35 tests, 0 failures; JaCoCo coverage of the messaging module |
 | [`../deployment/logs/`](../deployment/logs/) | Deployment logs of the system under test (container status, backend startup, smoke tests, screenshots) |
 
-Excerpt from `AT-03-api-run.log`:
+Excerpt from run 2 (`AT-03-run2/AT-03-run.log`):
+
+```text
+[PASS] Step 13 (AC-3.7): C list contains it=false, read 403, send 403
+[PASS] Step 14 (AC-3.8): 7 responses scanned: e-mail pattern found=false, e-mail key=false; other participant's e-mail on conversation pages=false
+[PASS] Step 15 (AC-3.9): textarea disabled=true, button disabled=true, TR banner=true, API 409 "This post is Resolved and no longer accepts new messages."
+[PASS] Step 16 (AC-3.10): 4 rows, plain text found=false, distinct IVs=4
+RESULT: 16/16 steps passed → AT-03 PASS
+```
+
+Excerpt from run 1 (`AT-03-api-run.log`):
 
 ```text
 ### POST /auth/login {"email":"at.seeker@etu.edu.tr","password":"Seeker2026"}

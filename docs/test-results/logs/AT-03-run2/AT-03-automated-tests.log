@@ -1,0 +1,10 @@
+mvn -B verify — 2026-11-29 14:30 UTC — main 1b3e88a
+
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in com.unihelp.message.AesGcmMessageEncryptorTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.775 s -- in com.unihelp.message.MessagingPrivacyIntegrationTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.unihelp.message.MessageDtoPrivacyTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in com.unihelp.message.MessageApiErrorFormatTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.317 s -- in com.unihelp.message.MessageServiceImplTest
+[INFO] Tests run: 75, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+MessageServiceImpl line coverage: 89/89 = 100.0%

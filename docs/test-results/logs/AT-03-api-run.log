@@ -1,0 +1,58 @@
+AT-03 execution against the deployed stack — 2026-11-29 13:17 UTC
+
+== Precondition 2: register/login accounts (UC1)
+### POST /auth/register {"email":"at.seeker@etu.edu.tr","password":"Seeker2026"}
+HTTP/1.1 501 
+Content-Type: application/problem+json
+{"type":"about:blank","title":"Not Implemented","status":501,"detail":"PA-2 stub; implementation in T3.1","instance":"/api/auth/register"}
+
+### POST /auth/login {"email":"at.seeker@etu.edu.tr","password":"Seeker2026"}
+HTTP/1.1 501 
+Content-Type: application/problem+json
+{"type":"about:blank","title":"Not Implemented","status":501,"detail":"PA-2 stub; implementation in T3.1","instance":"/api/auth/login"}
+
+### GET /auth/me 
+HTTP/1.1 404 
+Content-Type: application/problem+json
+{"type":"about:blank","title":"Not Found","status":404,"detail":"No static resource api/auth/me.","instance":"/api/auth/me"}
+
+== Precondition 3: create post (UC2)
+HTTP/1.1 501 
+Content-Type: application/problem+json
+{"type":"about:blank","title":"Not Implemented","status":501,"detail":"Authentication integration pending (T3.1)","instance":"/api/posts"}
+
+== Step 1: feed (FR-14)
+### GET /posts?page=0 
+HTTP/1.1 501 
+Content-Type: application/problem+json
+{"type":"about:blank","title":"Not Implemented","status":501,"detail":"Authentication integration pending (T3.1)","instance":"/api/posts"}
+
+== Step 2: search (FR-15)
+### GET /posts?keyword=UMBRELLA 
+HTTP/1.1 501 
+Content-Type: application/problem+json
+{"type":"about:blank","title":"Not Implemented","status":501,"detail":"Authentication integration pending (T3.1)","instance":"/api/posts"}
+
+== Step 7: start conversation (FR-19)
+### POST /posts/1/conversations {"content":"Hi, I think I found your umbrella."}
+HTTP/1.1 501 
+Content-Type: application/problem+json
+{"type":"about:blank","title":"Not Implemented","status":501,"detail":"Authentication integration pending (T3.1)","instance":"/api/posts/1/conversations"}
+
+== Step 9: list conversations
+### GET /conversations 
+HTTP/1.1 501 
+Content-Type: application/problem+json
+{"type":"about:blank","title":"Not Implemented","status":501,"detail":"Authentication integration pending (T3.1)","instance":"/api/conversations"}
+
+== Step 12: invalid message bodies
+### POST /conversations/1/messages {"content":""}
+HTTP/1.1 400 
+Content-Type: application/problem+json
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/api/conversations/1/messages"}
+
+### POST /conversations/1/messages {"content":"a…a (1,001 × a)"}
+HTTP/1.1 400 
+Content-Type: application/problem+json
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/api/conversations/1/messages"}
+
