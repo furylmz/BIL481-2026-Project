@@ -1,0 +1,227 @@
+# UniHelp — Test Results Report
+
+| | |
+|---|---|
+| **Course** | BIL 481 Software Engineering — Project Assignment 3 |
+| **Project** | UniHelp — Campus Helping Platform |
+| **Document** | Test Results Report |
+| **Version** | 0.1 (draft) |
+| **Due date** | 29-11-2026 |
+
+## Contributors
+
+<!-- TODO: Taha — finalize the contributors list and Table of Contents (as in PA-2). -->
+
+| Name | Role | GitHub | Sections Written |
+|---|---|---|---|
+| Furkan Yılmaz | Project Manager, Backend Developer (Authentication, Security, Reporting, Notifications) | `@furylmz` | AT-01 and AT-04 results and analysis |
+| Efe Deniz Kahvecioğlu | QA / Test Lead, DevOps Engineer, Backend Developer (Messaging, Data Lifecycle) | `@efed3n1z` | §1.1, §1.2, AT-03 results and analysis, §4 |
+| Enis Talha Öztepe | Software Architect, Backend Developer (Posts, Search, Admin, Database) | `@enisoztepe` | AT-02 results and analysis |
+| Muhammed Taha Kaya | Requirements Analyst, UI/UX Designer, Frontend Developer | `@mt-kaya` | ToC & final review |
+
+## Table of Contents
+
+1. [Introduction](#1-introduction)
+   1. [Test Run Information](#11-test-run-information)
+   2. [Summary](#12-summary)
+2. [Test Results Overview](#2-test-results-overview)
+   1. [AT-01 — UC1](#21-at-01--uc1)
+   2. [AT-02 — UC2](#22-at-02--uc2)
+   3. [AT-03 — UC3](#23-at-03--uc3)
+   4. [AT-04 — UC4](#24-at-04--uc4)
+3. [Test Results Analysis](#3-test-results-analysis)
+   1. [AT-01](#31-at-01)
+   2. [AT-02](#32-at-02)
+   3. [AT-03](#33-at-03)
+   4. [AT-04](#34-at-04)
+4. [Logs and Outputs](#4-logs-and-outputs)
+5. [Task Matrix](#task-matrix)
+
+---
+
+## 1. Introduction
+
+### 1.1 Test Run Information
+
+| Item | Value |
+|---|---|
+| Tests | AT-01 – AT-04 as defined in the Acceptance Tests and Acceptance Criteria document |
+| System under test | Docker Compose deployment (Deployment Plan §2) |
+| Build | <!-- TODO: Efe — commit SHA of the final `main` used for the final run --> |
+| Date of the final run | <!-- TODO: Efe --> |
+| Browser | Chrome (desktop, 1280 × 800) |
+| Testers | Each scenario is tested by its owner: AT-01 and AT-04 Furkan, AT-02 Enis, AT-03 Efe |
+
+Result values: **Pass** (all steps pass), **Fail** (at least one step fails), **Blocked** steps count as failed (Acceptance Tests §1.4).
+
+### 1.2 Summary
+
+| Test | Scenario | Criteria | Result | Main issue |
+|---|---|---|---|---|
+| AT-01 | UC1 — Register, verify & log in | AC-1.x | <!-- TODO: Furkan --> | |
+| AT-02 | UC2 — Create and manage a post | AC-2.1–AC-2.9 | **Fail (blocked)** for full demo; automated module checks pass | UC1 login remains 501; no trusted production principal/session can be issued yet |
+| AT-03 | UC3 — Search the feed and contact the author | AC-3.1 – AC-3.10 | **Fail (blocked)** in the run of 29-11-2026 13:17 UTC | Login (UC1) and post endpoints (UC2) not yet available; messaging rules pass in automated tests |
+| AT-04 | UC4 — Report, auto-hide, admin review | AC-4.x | <!-- TODO: Furkan --> | |
+
+---
+
+## 2. Test Results Overview
+
+### 2.1 AT-01 — UC1
+
+<!-- TODO: Furkan — result per step, issues encountered. -->
+
+### 2.2 AT-02 — UC2
+
+**Enis run — 29-11-2026**, code snapshot `ba05d0f`, based on main `fe58d30`. This is a local Java 25 / Maven run with H2 (PostgreSQL mode) and private test files; the code targets Java 21. No Docker/browser or production PostgreSQL run is claimed.
+
+**Full-demo AT-02 result: Fail (blocked).** The unmocked diagnostic (`PostDemoReadinessTest`) observed `POST /api/auth/login` → 501 (auth stub) and unauthenticated `GET /api/posts` → 401. Real UC1 login/session preconditions cannot be satisfied, so a passing full UI scenario cannot be reported.
+
+| AT-02 steps | Actual module evidence | Result / remaining acceptance work |
+|---|---|---|
+| Precondition: A/B log in through UC1 | Unmocked login returns 501; post guest read returns 401 | **Blocked**; implement/merge UC1 |
+| 1–2 Create/field bounds | Real post MVC/service/H2; 201/400 and stored field/row-count assertions | Automated support **Pass**; UI flow blocked |
+| 3–4 Images/detail/privacy | Actual PNG/JPEG and exact 5 MB accepted; oversized/forged/mismatched/duplicate files rejected; private image GET and alias-only JSON asserted | Automated support **Pass**; browser rendering not run |
+| 5 Non-author mutations | PUT/DELETE/resolve each 403; post timestamps/text/state and image bytes unchanged | Automated support **Pass** (TC-03) |
+| 6 Author update/replacement | 200 and one retained/replaced image; old file removed after commit | Automated support **Pass** |
+| 7 Sanitization | All three text fields encoded before persistence | Persistence/API **Pass**; browser execution check **Blocked** |
+| 8 Resolve/idempotence | RESOLVED persisted, repeat resolve 200, default feed excludes post | Automated support **Pass** |
+| 9 Browser badge / messaging 409 | Efe's messaging implementation and real auth not yet on the tested main | **Blocked**, rerun with UC1/UC3 |
+| 10–11 Visibility/access | HIDDEN/ARCHIVED other-user detail 404, author detail 200; guest/forged header 401 and suspended account 403 | Automated support **Pass** with principal/account fixtures |
+| 12 Deletion | Image and conversation/message/report records removed; no post remains | Automated support **Pass** |
+
+**Automated suite:** 26 tests, 0 failures, 0 errors, 0 skipped. Fourteen new `PostAcceptanceIntegrationTest` cases use real post/admin services, H2 and filesystem, but mock AuthService's alias/suspension operations and inject test servlet principals. One unmocked guest/readiness diagnostic checks the real current integration boundary. Eleven existing tests and one diagnostic complete the 26-case suite. See [`logs/AT-02-test-summary.txt`](logs/AT-02-test-summary.txt) for exact classes/cases and [`logs/AT-02-maven-verify.txt`](logs/AT-02-maven-verify.txt) for observed outputs.
+
+Admin supporting checks also pass: student denied, admin queue/restore marks reports reviewed, removal deletes the post, audit records produced. Suspension is tested only as an AuthService delegation; actual session invalidation/login rejection still depends on Furkan.
+
+JaCoCo: post package 196/207 lines (94.7%), admin package 62/64 (96.9%) in this run. Coverage includes fixtures exercised by supporting checks; it is not proof of full end-to-end acceptance.
+
+### 2.3 AT-03 — UC3
+
+**Run 1 — 29-11-2026 13:17 UTC**, deployment of branch `docs/efe-pa3` (messaging backend) merged with the frontend of PR #6, Docker Compose as in the Deployment Plan. Executed through the API with `curl` via the nginx frontend (`http://localhost:8081/api`), because the UI cannot get past the login page without the auth endpoints.
+
+| Step | Criteria | Observed result | Result |
+|---|---|---|---|
+| Precondition 2 — register and log in A, B, C | — | `POST /api/auth/register` → `501` "PA-2 stub; implementation in T3.1"; `POST /api/auth/login` → `501`; `GET /api/auth/me` → `404` | **Blocked** |
+| Precondition 3 — A creates P1–P3 | — | `POST /api/posts` → `501` "Authentication integration pending (T3.1)" | **Blocked** |
+| 1 Feed | AC-3.1 | `GET /api/posts?page=0` → `501` | Blocked |
+| 2–5 Search and filters | AC-3.2, AC-3.3 | `GET /api/posts?keyword=UMBRELLA` → `501` | Blocked |
+| 6 Post detail | AC-3.4 | Not possible without a post | Blocked |
+| 7–8 Start conversation, reuse | AC-3.5 | `POST /api/posts/1/conversations` → `501` "Authentication integration pending (T3.1)" | Blocked |
+| 9–11 Exchange messages | AC-3.6 | `GET /api/conversations` → `501` | Blocked |
+| 12 Invalid message bodies | AC-3.6 | Empty content → `400`; 1,001 characters → `400`; both as Problem Details | **Pass** |
+| 13 Non-participant access | AC-3.7 | Not possible without users | Blocked |
+| 14 No e-mail in responses | AC-3.8 | Not possible without a conversation | Blocked |
+| 15 Resolved post | AC-3.9 | Not possible without a post | Blocked |
+| 16 Ciphertext in the database | AC-3.10 | No messages could be created | Blocked |
+
+**Result of run 1: Fail (blocked).** 1 step passed, 0 steps failed on their own, 15 steps and 2 preconditions blocked.
+
+**Automated tests of the same rules (same build):** `mvn -B verify` → **35 tests, 0 failures, 0 errors** (`AT-03-automated-tests.log`). With the post and auth modules replaced by test doubles that follow their interfaces, these tests confirm:
+
+| Criterion | Automated evidence | Result |
+|---|---|---|
+| AC-3.5 | `MessageServiceImplTest`: conversation created with encrypted first message; existing conversation reused; own post → 409; hidden/archived/unknown post → 404 | Pass |
+| AC-3.6 | `MessageServiceImplTest`: participant sends, activity time updated; history decrypted in order; `MessageApiErrorFormatTest`: invalid body → 400 Problem Details | Pass |
+| AC-3.7 | `MessageServiceImplTest`: non-participant → 403 for read and send | Pass |
+| AC-3.8 | `MessagingPrivacyIntegrationTest` (TC-04): all conversation/message responses serialized to JSON contain no e-mail address and no e-mail key; `MessageDtoPrivacyTest` | Pass |
+| AC-3.9 | `MessageServiceImplTest`: Resolved post → 409 with the exact frontend text, for start and send | Pass |
+| AC-3.10 | `MessagingPrivacyIntegrationTest`: `messages.content_ciphertext` contains no plain text; `AesGcmMessageEncryptorTest`: unique IV per message, tampering and wrong key rejected | Pass |
+| AC-3.1 – AC-3.4 | Feed, search, filter and detail belong to the `post` module; no implementation yet | Not covered |
+
+Coverage: `MessageServiceImpl` 100 % of lines (82/82), `message` package 96.2 % (151/157), maximum cyclomatic complexity 5, which meets QA Plan §2.4 (≥ 70 %, ≤ 10).
+
+<!-- TODO: Efe — run AT-03 again end to end after the UC1 and UC2 pull requests are merged, and add "Run 2" here. -->
+
+### 2.4 AT-04 — UC4
+
+<!-- TODO: Furkan — result per step, issues encountered. -->
+
+---
+
+## 3. Test Results Analysis
+
+### 3.1 AT-01
+
+<!-- TODO: Furkan -->
+
+### 3.2 AT-02
+
+The post implementation is no longer a PA-2 stub. The automated evidence demonstrates real post storage/mutations, validation, text encoding, image handling, search and access-control decisions. API identity and alias fixtures isolate Enis's business rules from the incomplete UC1 implementation; they must not be mistaken for real browser login or proof of session/CSRF protection.
+
+Two defects found during development were corrected and regression-tested: negative-page method validation initially propagated a server exception (now 400 Problem Details), and duplicate multipart images initially selected only the first image (now a list is validated and multiple parts return 400). Failed image-bearing transactions remove the newly written file, while failed replacements retain the original file.
+
+Remaining blockers: merge real UC1, agree its principal representation with `CurrentActor`, implement alias lookup and suspension/session invalidation, and merge Efe's messaging branch. Then deploy the integrated build with PostgreSQL plus persistent image volume and repeat every AT-02 browser/API step, including XSS execution, resolved-post messaging, CSRF and image persistence across restart. Replace this blocked result only after recording that real run. No NFR-05/11 load or live PostgreSQL performance result was measured here.
+
+### 3.3 AT-03
+
+**Why the test failed.** AT-03 is an end-to-end scenario: a logged-in student finds a post and writes to its author. In run 1 the steps were blocked before reaching the messaging part, because three functions from other scenarios were not available in the deployed build:
+
+| # | Missing function | Effect on AT-03 | Owner / task |
+|---|---|---|---|
+| F1 | Registration and login (`/api/auth/register`, `/api/auth/login` return `501`) | No test users can log in (preconditions 2) | UC1, Furkan (T3.1) |
+| F2 | Current user in the security context; `/api/auth/me` and `/api/auth/csrf`, which the SPA calls on every page, return `404` | Every protected endpoint, including messaging, answers `501` "Authentication integration pending" | UC1, Furkan (T3.1) |
+| F3 | Post creation, feed, search, detail and `PostQuery.getPostSummary` (`501`) | No posts to search or to message about (preconditions 3, steps 1–6); the messaging service cannot read post status/author | UC2/UC3 post part, Enis (T3.2, T3.5) |
+
+The messaging part itself showed **no defect**: the only step that could run (step 12) passed, and the automated tests that exercise the messaging rules with the real database and encryption all pass (§2.3).
+
+**Discrepancies between design and implementation found during testing**
+
+- The frontend needs `GET /api/conversations/{id}/messages` to load a thread; this endpoint was missing in the PA-2 design and was added to the messaging module and to Design Document §2.3.3.
+- Error messages were not reaching the frontend (only `HTTP <status>`). Enabling RFC 9457 Problem Details fixed this for all modules (Deployment Plan §3.6, C2).
+- The Resolved-post error text differed from the text in the frontend error map; it now matches, so the Turkish UI shows the translated message.
+
+**Proposed solutions**
+
+1. Merge the UC1 implementation (F1, F2). `MessageController.currentUserId()` then reads the user id from the security context; no other change in the messaging module is needed because it already depends only on `UserQuery`.
+2. Merge the post implementation (F3). `MessageServiceImpl` already calls `PostQuery.getPostSummary`; no change is needed.
+3. Re-deploy from `main` with `./scripts/deploy.sh` on a fresh database and run AT-03 again (run 2).
+4. Until then, keep the automated messaging tests in CI so that the messaging rules cannot regress.
+
+### 3.4 AT-04
+
+<!-- TODO: Furkan -->
+
+---
+
+## 4. Logs and Outputs
+
+| File | Content |
+|---|---|
+| [`logs/AT-03-api-run.log`](logs/AT-03-api-run.log) | Requests and responses of AT-03 run 1 through the deployed nginx (`curl`), including the `501`/`404` responses that blocked the test and the `400` responses of step 12 |
+| [`logs/AT-03-automated-tests.log`](logs/AT-03-automated-tests.log) | `mvn -B verify` summary for the same build: 35 tests, 0 failures; JaCoCo coverage of the messaging module |
+| [`../deployment/logs/`](../deployment/logs/) | Deployment logs of the system under test (container status, backend startup, smoke tests, screenshots) |
+
+Excerpt from `AT-03-api-run.log`:
+
+```text
+### POST /auth/login {"email":"at.seeker@etu.edu.tr","password":"Seeker2026"}
+HTTP/1.1 501
+{"type":"about:blank","title":"Not Implemented","status":501,"detail":"PA-2 stub; implementation in T3.1","instance":"/api/auth/login"}
+
+### POST /conversations/1/messages {"content":""}
+HTTP/1.1 400
+{"type":"about:blank","title":"Bad Request","status":400,"detail":"Invalid request content.","instance":"/api/conversations/1/messages"}
+```
+
+Enis evidence: [`logs/AT-02-test-summary.txt`](logs/AT-02-test-summary.txt), [`logs/AT-02-maven-verify.txt`](logs/AT-02-maven-verify.txt). The latter includes the unmocked 501 login/401 guest observations. No screenshot is fabricated for a blocked UI run.
+
+<!-- TODO: Furkan — add logs/screenshots of AT-01 and AT-04. -->
+
+---
+
+## Task Matrix
+
+R = Responsible (ran the test / wrote the section), C = Contributed / reviewed.
+
+| Section / task | Furkan Yılmaz | Efe Deniz Kahvecioğlu | Enis Talha Öztepe | Muhammed Taha Kaya |
+|---|:-:|:-:|:-:|:-:|
+| Document structure, §1 test run information and summary | | R | | |
+| Contributors list and Table of Contents | | | | |
+| AT-01 run, results and analysis | | | | |
+| AT-02 run, results and analysis | | | R | |
+| AT-03 run, results and analysis | | R | | |
+| AT-04 run, results and analysis | | | | |
+| 4 Logs and Outputs (AT-03 and deployment logs) | | R | | |
+
+| AT-02 automated evidence and integration blockers | | | R | |

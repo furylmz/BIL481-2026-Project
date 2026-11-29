@@ -1,0 +1,44 @@
+Code snapshot: ba05d0f (code tested immediately before this commit; no code edits between test and commit)
+Base main: fe58d30
+Run: 2026-11-29 16:33 Europe/Istanbul
+Command: JAVA_TOOL_OPTIONS=<preloaded Mockito agent> mvn -o -B -f backend/pom.xml -Dmaven.repo.local=<local cache> verify
+Java 25.0.1; Maven project targets Java 21; H2 2.3.232; MockMvc; real filesystem.
+AuthService replaced only in PostAcceptanceIntegrationTest; all principals there are test fixtures.
+PostDemoReadinessTest uses actual stub auth and observes 501 login; guest read 401.
+
+com.unihelp.UniHelpApplicationTests: tests=1 failures=0 errors=0 skipped=0
+  contextLoads: PASS
+com.unihelp.auth.AuthDtoPrivacyTest: tests=5 failures=0 errors=0 skipped=0
+  responseDtoHasNoEmailField(Class)[1]: PASS
+  responseDtoHasNoEmailField(Class)[2]: PASS
+  responseDtoHasNoEmailField(Class)[3]: PASS
+  responseDtoHasNoEmailField(Class)[4]: PASS
+  responseDtoHasNoEmailField(Class)[5]: PASS
+com.unihelp.message.MessageDtoPrivacyTest: tests=3 failures=0 errors=0 skipped=0
+  responseDtoHasNoEmailField(Class)[1]: PASS
+  responseDtoHasNoEmailField(Class)[2]: PASS
+  responseDtoHasNoEmailField(Class)[3]: PASS
+com.unihelp.post.PostAcceptanceIntegrationTest: tests=14 failures=0 errors=0 skipped=0
+  forgedAndOversizedImageRejectedWithNoStoredPost: PASS
+  bothImageFormatsAreServedAndReplacementDeletesOldFile: PASS
+  nonAuthorGets403AndRowsAndImageRemainUnchanged: PASS
+  duplicateImagesAreRejected: PASS
+  deleteCleansDependentRecordsAndImage: PASS
+  textLengthBoundariesAndInvalidPairRejected: PASS
+  adminRestoreReviewsReportsAndRecordsAuditWhileStudentIsForbidden: PASS
+  searchCombinesFiltersLiteralWildcardsAndStablePagination: PASS
+  identityComesOnlyFromTrustedPrincipalAndActiveAccounts: PASS
+  textIsEncodedBeforeStorageAndPublicResponsesHaveNoIdentityFields: PASS
+  exactFiveMegabyteImageAcceptedAndFailedMappingRollsBackFiles: PASS
+  hiddenAndArchivedCannotLeakIntoSearchOrOtherUserDetail: PASS
+  authorCanCreateEditResolveAndDelete: PASS
+  adminRemovalAndSuspensionDelegateToAuth: PASS
+com.unihelp.post.PostDemoReadinessTest: tests=1 failures=0 errors=0 skipped=0
+  guestCannotReadPostsWithoutAuthentication: PASS
+com.unihelp.post.PostPersistenceTest: tests=2 failures=0 errors=0 skipped=0
+  persistedPostRetainsAuthorAndStringEnumValues: PASS
+  databaseRejectsASecondImageForTheSamePost: PASS
+
+Total: 26 tests, 0 failures, 0 errors.
+Maven exit code: 0; BUILD SUCCESS; executable JAR and JaCoCo report generated.
+Full demo AT-02: FAIL (BLOCKED), not a pass. No real login/session, browser, Docker or PostgreSQL acceptance run performed.

@@ -1,0 +1,385 @@
+# UniHelp — Deployment Plan
+
+| | |
+|---|---|
+| **Course** | BIL 481 Software Engineering — Project Assignment 3 |
+| **Project** | UniHelp — Campus Helping Platform |
+| **Document** | Deployment Plan |
+| **Version** | 0.1 (draft) |
+| **Due date** | 29-11-2026 |
+
+## Contributors
+
+<!-- TODO: Taha — finalize the contributors list and Table of Contents (as in PA-2). -->
+
+| Name | Role | GitHub | Sections Written |
+|---|---|---|---|
+| Furkan Yılmaz | Project Manager, Backend Developer (Authentication, Security, Reporting, Notifications) | `@furylmz` | §3.5.1 |
+| Efe Deniz Kahvecioğlu | QA / Test Lead, DevOps Engineer, Backend Developer (Messaging, Data Lifecycle) | `@efed3n1z` | §§1, 2, 3.1–3.4, 3.6, 4 |
+| Enis Talha Öztepe | Software Architect, Backend Developer (Posts, Search, Admin, Database) | `@enisoztepe` | §3.5.2 |
+| Muhammed Taha Kaya | Requirements Analyst, UI/UX Designer, Frontend Developer | `@mt-kaya` | §3.5.3 |
+
+## Table of Contents
+
+1. [Deployment Overview](#1-deployment-overview)
+   1. [Approach](#11-approach)
+   2. [Deployment Architecture](#12-deployment-architecture)
+   3. [Tools](#13-tools)
+   4. [Deployment Environment](#14-deployment-environment)
+2. [Deployment Process](#2-deployment-process)
+   1. [Prerequisites](#21-prerequisites)
+   2. [Step-by-Step Deployment](#22-step-by-step-deployment)
+   3. [Verification After Deployment](#23-verification-after-deployment)
+   4. [Stop, Restart and Reset](#24-stop-restart-and-reset)
+   5. [Continuous Integration Before Deployment](#25-continuous-integration-before-deployment)
+3. [Configuration Plan](#3-configuration-plan)
+   1. [Services and Ports](#31-services-and-ports)
+   2. [Environment Variables and Secrets](#32-environment-variables-and-secrets)
+   3. [Backend Configuration](#33-backend-configuration)
+   4. [Frontend and Reverse Proxy Configuration](#34-frontend-and-reverse-proxy-configuration)
+   5. [Module-Specific Configuration](#35-module-specific-configuration)
+   6. [Configuration Changes Made During Deployment](#36-configuration-changes-made-during-deployment)
+4. [Logs and Outputs](#4-logs-and-outputs)
+5. [Task Matrix](#task-matrix)
+
+---
+
+## 1. Deployment Overview
+
+### 1.1 Approach
+
+UniHelp is deployed as **three Docker containers started together with Docker Compose** on a single host:
+
+1. **`db`**: PostgreSQL 16 database with a persistent volume.
+2. **`backend`**: the Spring Boot monolith (Java 21) with the REST API under `/api`.
+3. **`frontend`**: nginx serving the built React SPA and forwarding `/api` requests to the backend.
+
+Reasons for this approach:
+
+- **Same environment everywhere.** Every team member and the demo machine run the same images, so "works on my machine" problems are avoided. This was the reason Docker was chosen in PA-1 (Project Plan §5, Project Definition §8).
+- **One command.** `./scripts/deploy.sh` (or `docker compose up -d --build`) builds and starts the whole system. This keeps the demo setup short and repeatable.
+- **Covers all four scenarios.** UC1–UC4 run on the same stack: the browser only talks to the frontend container, and every scenario uses the same backend and database.
+- **Free.** All tools are open source and need no paid service (Project Plan §9.3).
+
+### 1.2 Deployment Architecture
+
+```mermaid
+flowchart LR
+    U["Browser<br/>(student / administrator)"] -- "http://localhost:8081" --> F
+
+    subgraph Host["Demo host — Docker Compose project"]
+        F["frontend<br/>nginx 1.27<br/>React SPA (static files)<br/>port 80 → host 8081"]
+        B["backend<br/>Spring Boot 3.5 / Java 21<br/>REST API /api<br/>port 8080"]
+        D[("db<br/>PostgreSQL 16<br/>port 5432<br/>volume db-data")]
+        F -- "/api/* (reverse proxy)" --> B
+        B -- "JDBC" --> D
+    end
+
+    K[".env<br/>MESSAGE_ENCRYPTION_KEY"] -.-> B
+```
+
+- The browser loads the SPA and calls the API from the **same origin** (`http://localhost:8081`). nginx forwards `/api/*` to `backend:8080` inside the Compose network, so session cookies and CSRF headers work without CORS configuration.
+- The backend reaches the database by its service name (`db`); the database is started first and the backend waits until it is healthy.
+- Database files are stored in the named volume `db-data`, so data survives container restarts.
+
+### 1.3 Tools
+
+| Tool | Version (tested) | Purpose |
+|---|---|---|
+| Docker Engine | 29.9 | Runs the containers |
+| Docker Compose | v2 syntax (`docker compose`), tested with v5.6 | Defines and starts the three services |
+| `postgres` image | 16 (16.16) | Database |
+| `maven` image | 3.9 with Eclipse Temurin 21 | Builds the backend JAR inside Docker |
+| `eclipse-temurin` image | 21 JRE (21.0.13) | Runs the backend |
+| `node` image | 22 Alpine (22.23) | Builds the React SPA with Vite |
+| `nginx` image | 1.27 Alpine (1.27.5) | Serves the SPA and proxies `/api` |
+| `scripts/deploy.sh` | — | One-command deployment, key generation, readiness wait |
+| GitHub Actions | — | Builds and tests the backend on every pull request (§2.5) |
+| OpenSSL | any | Generates the message encryption key |
+
+### 1.4 Deployment Environment
+
+| Item | Value |
+|---|---|
+| Host | Demo laptop (Linux, macOS or Windows with Docker Desktop / WSL 2) |
+| Minimum resources | 2 CPU cores, 4 GB free RAM, 3 GB free disk (images + volume) |
+| Network | Internet access during the first build (images, Maven and npm dependencies); none needed afterwards |
+| Free host ports | 8081 (frontend), 8080 (backend), 5432 (PostgreSQL) |
+| Source | `main` branch of `furylmz/BIL481-2026-Project` |
+| Users | Seeded/registered test accounts with `@etu.edu.tr` addresses; no real student data |
+
+**Production note.** PA-1 planned a free-tier cloud deployment over HTTPS for the evaluation period (Project Plan T5.1, NFR-01, NFR-09). The same images are used there; the differences are listed in §3.6 (TLS termination and secrets in the hosting provider's settings). This document covers the demo deployment required by PA-3.
+
+---
+
+## 2. Deployment Process
+
+### 2.1 Prerequisites
+
+1. Install Docker (Docker Desktop on Windows/macOS, Docker Engine + Compose plugin on Linux) and start it.
+2. Check the installation:
+
+   ```bash
+   docker --version
+   docker compose version
+   ```
+
+3. Make sure ports 8081, 8080 and 5432 are free (stop a local PostgreSQL if one is running).
+4. Git and OpenSSL are installed (both come with Git for Windows / Git Bash).
+
+### 2.2 Step-by-Step Deployment
+
+**Option A — deployment script (recommended)**
+
+1. Get the latest code:
+
+   ```bash
+   git clone https://github.com/furylmz/BIL481-2026-Project.git
+   cd BIL481-2026-Project
+   git checkout main && git pull
+   ```
+
+2. Run the script:
+
+   ```bash
+   ./scripts/deploy.sh
+   ```
+
+   The script (`scripts/deploy.sh`):
+   1. checks that Docker and Docker Compose are available;
+   2. creates `.env` with a new random `MESSAGE_ENCRYPTION_KEY` **only if none exists** (a new key would make stored messages unreadable);
+   3. runs `docker compose up -d --build`, which builds the backend and frontend images and starts `db` → `backend` → `frontend`;
+   4. waits until nginx can reach the backend;
+   5. prints the container status and the URLs.
+
+3. Open `http://localhost:8081` in the browser.
+
+**Option B — manual steps (same result)**
+
+1. Create the key once and store it in `.env` (see `.env.example`):
+
+   ```bash
+   echo "MESSAGE_ENCRYPTION_KEY=$(openssl rand -base64 32)" > .env
+   ```
+
+2. Build and start:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. Follow the backend log until `Started UniHelpApplication` appears:
+
+   ```bash
+   docker compose logs -f backend
+   ```
+
+**What the build does.** The images are built inside Docker (multi-stage builds), so the host does not need Java, Maven or Node:
+
+| Image | Stage 1 (build) | Stage 2 (runtime) |
+|---|---|---|
+| `backend` (`backend/Dockerfile`) | `maven:3.9-eclipse-temurin-21`: `mvn dependency:go-offline`, then `mvn package -DskipTests` (tests already ran in CI, §2.5) | `eclipse-temurin:21-jre`: `java -jar app.jar` |
+| `frontend` (`frontend/Dockerfile`) | `node:22-alpine`: `npm ci`, `npm run build` (Vite) | `nginx:1.27-alpine`: static files + `nginx.conf` |
+
+### 2.3 Verification After Deployment
+
+| # | Check | Command / action | Expected result |
+|---|---|---|---|
+| V1 | All containers are running | `docker compose ps` | `db` is `healthy`; `backend` and `frontend` are `Up` |
+| V2 | Backend started and connected to PostgreSQL | `docker compose logs backend` | `HikariPool-1 - Start completed` and `Started UniHelpApplication` |
+| V3 | Database schema created | `docker compose exec db psql -U unihelp -d unihelp -c '\dt'` | Tables `users`, `posts`, `post_images`, `conversations`, `messages`, `reports` |
+| V4 | Frontend is served, including client-side routes | Open `http://localhost:8081` and `http://localhost:8081/feed` | HTTP 200, UniHelp start page |
+| V5 | API is reachable through nginx | `curl -i http://localhost:8081/api/conversations` | A JSON response from Spring (`application/problem+json` while not logged in), not `502 Bad Gateway` |
+| V6 | Encryption key is enforced | Start without a key | Compose refuses to start; the backend stops with `MESSAGE_ENCRYPTION_KEY is not set` |
+
+The outputs of these checks from the trial deployment are in §4.
+
+### 2.4 Stop, Restart and Reset
+
+| Goal | Command | Data |
+|---|---|---|
+| Stop the system | `./scripts/deploy.sh --stop` or `docker compose down` | Kept (volume `db-data`) |
+| Restart after a code change | `git pull` then `./scripts/deploy.sh` | Kept |
+| Rebuild one service | `docker compose up -d --build backend` | Kept |
+| Reset to an empty database (before a demo) | `docker compose down -v` then `./scripts/deploy.sh` | **Deleted** |
+| Roll back to an earlier version | `git checkout <tag or commit>` then `./scripts/deploy.sh` | Kept |
+
+Keep the same `.env` file for the whole demo. If the key is lost or changed, existing messages can no longer be decrypted (by design, NFR-02); reset the database in that case.
+
+### 2.5 Continuous Integration Before Deployment
+
+Only code that passed CI is deployed:
+
+1. Every change is made on a branch and merged into `main` through a pull request reviewed by another member (NFR-10).
+2. The GitHub Actions workflow `.github/workflows/ci.yml` runs on every pull request and on every push to `main`: it sets up Java 21 and runs `mvn -B verify` (compile, all unit and integration tests, JaCoCo coverage report).
+3. The demo is deployed from `main` (§2.2).
+
+---
+
+## 3. Configuration Plan
+
+### 3.1 Services and Ports
+
+Final `docker-compose.yml`:
+
+| Service | Image / build | Host port → container port | Depends on | Notes |
+|---|---|---|---|---|
+| `db` | `postgres:16` | 5432 → 5432 | — | Health check `pg_isready` every 5 s; volume `db-data:/var/lib/postgresql/data` |
+| `backend` | `./backend` (`backend/Dockerfile`) | 8080 → 8080 | `db` (healthy) | Environment in §3.2 |
+| `frontend` | `./frontend` (`frontend/Dockerfile`) | 8081 → 80 | `backend` | nginx config in §3.4 |
+
+Port 8080 and 5432 are published for API tests with Postman and for database inspection; the browser only needs 8081.
+
+### 3.2 Environment Variables and Secrets
+
+| Variable | Service | Demo value | Default in `application.yml` | Purpose |
+|---|---|---|---|---|
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | `db` | `unihelp` / `unihelp` / `unihelp` | — | Database created at first start |
+| `DB_URL` | `backend` | `jdbc:postgresql://db:5432/unihelp` | `jdbc:postgresql://localhost:5432/unihelp` | JDBC URL (`db` is the Compose service name) |
+| `DB_USERNAME` / `DB_PASSWORD` | `backend` | `unihelp` / `unihelp` | `unihelp` / `unihelp` | Database login |
+| `MESSAGE_ENCRYPTION_KEY` | `backend` | from `.env` (32 random bytes, Base64) | none, so startup fails if it is missing | AES-256 key for messages at rest (NFR-02) |
+| `JPA_DDL_AUTO` | `backend` | not set → `update` | `update` | Hibernate creates/updates tables at startup |
+| `SERVER_PORT` | `backend` | not set → `8080` | `8080` | HTTP port |
+
+**Secret handling**
+
+- `MESSAGE_ENCRYPTION_KEY` is the only secret. It lives in `.env` on the demo host. `.env` is excluded by `.gitignore`; only `.env.example` (without a value) is committed.
+- Docker Compose refuses to start if the variable is empty (`${MESSAGE_ENCRYPTION_KEY:?…}`), and the backend also refuses to start if the key is missing or not 32 bytes. So the system never runs with a weak or missing key.
+- The database password `unihelp` is acceptable for a local demo because the database is not exposed beyond the demo laptop. For an internet-facing deployment it must be replaced by a generated password set in the hosting provider's secret settings.
+
+### 3.3 Backend Configuration
+
+`backend/src/main/resources/application.yml` (final):
+
+| Setting | Value | Reason |
+|---|---|---|
+| `spring.datasource.*` | from `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Same image for local and demo databases |
+| `spring.jpa.hibernate.ddl-auto` | `update` (via `JPA_DDL_AUTO`) | Creates the schema on the first start; no manual SQL step |
+| `spring.jpa.open-in-view` | `false` | No lazy loading in the web layer; all data access stays in services (NFR-10) |
+| `spring.mvc.problemdetails.enabled` | `true` | Errors are RFC 9457 Problem Details with the message in `detail`, which the frontend shows (Design Document §2.3.1) |
+| `unihelp.message.encryption-key` | `${MESSAGE_ENCRYPTION_KEY:}` | AES-256-GCM key for `messages.content_ciphertext` (NFR-02) |
+| `server.port` | `${SERVER_PORT:8080}` | Backend HTTP port |
+
+Automated tests use `backend/src/test/resources/application.yml` instead (in-memory H2 in PostgreSQL mode and a test-only key); it is never used in a deployment.
+
+### 3.4 Frontend and Reverse Proxy Configuration
+
+`frontend/nginx.conf` (final):
+
+| Setting | Value | Reason |
+|---|---|---|
+| `location /api/` → `proxy_pass http://backend:8080` | Forwards API calls inside the Compose network | Same origin for SPA and API: cookies and CSRF without CORS |
+| `proxy_set_header Host / X-Forwarded-For / X-Forwarded-Proto` | Passed to the backend | Correct client information behind the proxy |
+| `client_max_body_size 6m` | 6 MB | Post images are at most 5 MB (FR-10) plus form fields |
+| `location /` → `try_files $uri $uri/ /index.html` | SPA fallback | React Router routes such as `/feed` or `/conversations/7` work on reload |
+
+The SPA calls the API with the relative base path `/api` (`frontend/src/api/unihelpApi.js`), so no API URL has to be configured at build time.
+
+### 3.5 Module-Specific Configuration
+
+#### 3.5.1 Authentication, sessions and e-mail (Furkan)
+
+<!-- TODO: Furkan — session/CSRF settings, allowed e-mail domains, SMTP settings for verification e-mails (FR-03) and how they are configured in docker-compose / .env. -->
+
+#### 3.5.2 Posts, images and database (Enis)
+
+| Configuration | Actual Enis implementation |
+|---|---|
+| Image path | `POST_IMAGE_DIRECTORY` maps to `unihelp.posts.image-directory`; default `./data/post-images` relative to backend working directory. Docker sets `/app/data/post-images`. |
+| Persistence | Backend mounts named volume `post-images:/app/data/post-images`; PostgreSQL retains its separate `db-data` volume. Rebuild/restart must preserve both volumes. |
+| Upload envelope | Spring multipart max-file-size `5MB`, max-request-size `6MB`; service enforces the FR-10 decimal byte ceiling of 5,000,000, independently of the transport envelope. Existing nginx `6m` from Efe's branch allows JSON overhead. |
+| Image validation | One part only; declared JPEG/PNG must match decodable content. Dimension ceiling 20 million pixels prevents excessive decode allocation. Files are re-encoded (discarding original metadata) and stored with random server-generated names; client filenames are never paths. |
+| Image delivery | Authenticated `GET /api/posts/{id}/image`, subject to the same detail visibility checks, correct media type, `nosniff` and private/no-store headers. The directory is not a public static resource. |
+| File transactions | New file is removed on DB rollback; replaced/deleted file is removed after commit. Unexpected filesystem cleanup failures are logged for operator retry. Ordinary restart does not automatically reconcile old orphan files. |
+| Database | JPA creates/maps post/image/audit fields and indexes with existing schema configuration. `post_images.post_id` is unique; report uniqueness is unchanged. No invented production benchmark or applied external SQL migration is claimed. |
+| Demo seed | No default privileged account or automatic production seed is added. Create A/B/admin via the integrated auth/setup process. Tests create synthetic users/posts/reports in H2, not in the demo database. |
+
+**Auth handoff:** `CurrentActor` accepts only `HttpServletRequest.getUserPrincipal()` whose name is the numeric persisted user id, and rechecks ACTIVE/ADMIN against the database. Furkan must establish this trusted principal after session authentication (or adapt this one boundary to his principal type) and enforce session/CSRF security. Headers/form fields cannot establish identity. `UserQuery.getDisplayAlias` and `AuthService.setSuspended` must be implemented by UC1; the latter must invalidate sessions. No replacement authentication is shipped by Enis.
+
+**Integration status:** this module was tested locally on H2 plus filesystem. Docker is unavailable on this host; no new container deployment is claimed. The parent deployment text and frontend/nginx setup are Efe's draft, imported from `origin/docs/efe-pa3` (3379357); merge that prerequisite and retain these image-volume settings, then redeploy the integrated final main.
+
+#### 3.5.3 Frontend (Taha)
+
+<!-- TODO: Taha — frontend build settings or environment-specific options, if any. -->
+
+### 3.6 Configuration Changes Made During Deployment
+
+| # | Change | Files | Why |
+|---|---|---|---|
+| C1 | Added the `MESSAGE_ENCRYPTION_KEY` variable and `.env.example` | `docker-compose.yml`, `.env.example`, `application.yml` | Message encryption (NFR-02) needs a key that is not stored in Git |
+| C2 | Enabled RFC 9457 Problem Details | `application.yml` | During the trial the frontend received only `HTTP <status>` without the error text; with this setting the `detail` field carries the message |
+| C3 | Added the `frontend` service (nginx) and `frontend/Dockerfile`, `frontend/nginx.conf` | `docker-compose.yml`, `frontend/` | The PA-2 Compose file only had `db` and `backend`; the demo needs the SPA |
+| C4 | Added `.dockerignore` files | `backend/.dockerignore`, `frontend/.dockerignore` | Keep `target/` and `node_modules/` out of the build context (faster, reproducible builds) |
+| C5 | Added `scripts/deploy.sh` | `scripts/deploy.sh` | One-command, repeatable deployment that never overwrites an existing key |
+
+**Differences for an internet-facing deployment (not needed for the demo)**
+
+- TLS: put the stack behind the hosting provider's HTTPS endpoint (or add certificates to nginx) and redirect HTTP to HTTPS (NFR-01).
+- Do not publish ports 8080 and 5432; only the HTTPS port is public.
+- Set `MESSAGE_ENCRYPTION_KEY` and a strong database password in the provider's secret settings instead of `.env`.
+
+---
+
+## 4. Logs and Outputs
+
+A trial deployment of the full stack (`main` + messaging backend + frontend from PR #6) was performed on 29-11-2026 on a Linux host with Docker 29.9. All outputs are committed in [`docs/deployment/logs/`](logs/).
+
+| File | What it shows | Result |
+|---|---|---|
+| [`00-build-frontend.log`](logs/00-build-frontend.log) | `npm run build` of the SPA | Built in ~2 s, no errors |
+| [`01-compose-up.log`](logs/01-compose-up.log) | `docker compose up -d --build` | Images built; `db` healthy, then `backend` and `frontend` started |
+| [`02-compose-ps.txt`](logs/02-compose-ps.txt) | `docker compose ps` (V1) | All three containers up, `db` healthy |
+| [`03-backend-startup.log`](logs/03-backend-startup.log) | Backend log (V2) | `HikariPool-1 - Start completed`, `Tomcat started on port 8080`, `Started UniHelpApplication in 3.7 seconds` |
+| [`04-smoke-test.txt`](logs/04-smoke-test.txt) | HTTP checks through nginx (V4, V5) | `/` and `/feed`: 200; `/api/...`: Spring Problem Details JSON (no 502) |
+| [`05-db-tables.txt`](logs/05-db-tables.txt) | `\dt` in PostgreSQL (V3) | 6 tables created by Hibernate |
+| [`06-missing-key.log`](logs/06-missing-key.log) | Start without the key (V6) | Backend stops: `MESSAGE_ENCRYPTION_KEY is not set`; Compose refuses an empty key |
+| [`07-frontend-home.png`](logs/07-frontend-home.png), [`08-frontend-login.png`](logs/08-frontend-login.png) | Deployed SPA in Chromium (1280×800) | Start and login pages render |
+| [`09-browser-check.txt`](logs/09-browser-check.txt) | Page status and browser console | 200 for both pages; 4 console errors from 404 responses (see below) |
+| [`10-deploy-script.log`](logs/10-deploy-script.log) | `./scripts/deploy.sh` from a clean state | Key created once, stack started, readiness detected |
+| [`11-nginx-api-requests.log`](logs/11-nginx-api-requests.log) | API requests seen by nginx | Which API calls the SPA made and their status codes |
+
+Excerpt from `03-backend-startup.log`:
+
+```text
+HikariPool-1 - Start completed.
+Tomcat started on port 8080 (http) with context path '/'
+Started UniHelpApplication in 3.704 seconds (process running for 4.107)
+```
+
+Excerpt from `04-smoke-test.txt`:
+
+```text
+### GET / (frontend via nginx)
+HTTP 200 text/html
+### GET /api/conversations via nginx
+HTTP/1.1 501
+Content-Type: application/problem+json
+{"type":"about:blank","title":"Not Implemented","status":501,"detail":"Authentication integration pending (T3.1)","instance":"/api/conversations"}
+```
+
+**Findings from the trial deployment**
+
+1. **The deployment works.** All containers start, the backend connects to PostgreSQL, the SPA is served, and API calls reach the backend through nginx.
+2. **Authentication endpoints are missing.** The SPA calls `GET /api/auth/csrf` and `GET /api/auth/me` on every page load and receives `404` (`11-nginx-api-requests.log`). The messaging endpoints answer `501` because the current user is not available yet. Both depend on the auth module (T3.1). The deployment needs no change once it is merged.
+3. **Build environment note.** In the trial environment, containers started during `docker build` had no internet access. The backend JAR and the SPA were therefore built on the host with the same commands (`mvn package -DskipTests`, `npm ci && npm run build`) and copied into the same runtime images (`eclipse-temurin:21-jre`, `nginx:1.27-alpine`). On a normal machine with internet access the committed multi-stage Dockerfiles do this inside Docker (§2.2).
+
+<!-- TODO: Efe — repeat the deployment from the final main branch after all PRs are merged and replace the logs. -->
+
+---
+
+## Task Matrix
+
+R = Responsible (wrote the section / did the task), C = Contributed / reviewed.
+
+| Section / task | Furkan Yılmaz | Efe Deniz Kahvecioğlu | Enis Talha Öztepe | Muhammed Taha Kaya |
+|---|:-:|:-:|:-:|:-:|
+| Contributors list and Table of Contents | | | | |
+| 1 Deployment Overview | | R | | |
+| 2 Deployment Process (incl. `scripts/deploy.sh`) | | R | | |
+| 3.1–3.4 Services, environment, backend and proxy configuration | | R | | |
+| 3.5.1 Authentication, sessions and e-mail configuration | | | | |
+| 3.5.2 Posts, images and database configuration | | | R | |
+| 3.5.3 Frontend configuration | | | | |
+| 3.6 Configuration changes | | R | | |
+| 4 Logs and Outputs (trial deployment) | | R | | |
+| Code: `docker-compose.yml`, Dockerfiles, `nginx.conf`, `.env.example` | | R | | |
