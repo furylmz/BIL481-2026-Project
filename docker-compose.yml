@@ -21,6 +21,9 @@ services:
       DB_URL: jdbc:postgresql://db:5432/unihelp
       DB_USERNAME: unihelp
       DB_PASSWORD: unihelp
+      POST_IMAGE_DIRECTORY: /app/data/post-images
+    volumes:
+      - post-images:/app/data/post-images
     ports:
       - "8080:8080"
     depends_on:
@@ -28,4 +31,5 @@ services:
         condition: service_healthy
 
 volumes:
+  post-images:
   db-data:

@@ -21,16 +21,23 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * ADMIN-only REST contract for UC4 (Design Document §2.3.4); PA-2 stubs only.
+ * ADMIN-only REST contract for UC4 (Design Document §2.3.4); PA-3 implementation.
  * Spring Security restricts /api/admin/** to ROLE_ADMIN in T3.1.
  */
 @RestController
 @RequestMapping("/api/admin")
 @Validated
 public class AdminController {
-    private final AdminService adminService;
+    private final AdminServiceImpl adminService;
+    private final com.unihelp.common.CurrentActor actor;
 
-    public AdminController(AdminService adminService) { this.adminService = adminService; }
+    public AdminController(AdminServiceImpl adminService, com.unihelp.common.CurrentActor actor) { this.adminService = adminService; this.actor = actor; }
+
+    @GetMapping("/audit-log")
+    public Page<AdminServiceImpl.AuditRecord> auditLog(@RequestParam(value = "page", defaultValue = "0") @Min(0) int page) {
+        currentAdminId();
+        return adminService.auditLog(PageRequest.of(page, 20));
+    }
 
     @GetMapping("/reports")
     public Page<ReportedPostDto> listReports(@RequestParam(value = "page", defaultValue = "0") @Min(0) int page) {
@@ -54,6 +61,6 @@ public class AdminController {
 
     /** The acting administrator comes from the security context, never from the body. */
     private Long currentAdminId() {
-        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Authentication integration pending (T3.1)");
+        return actor.adminId();
     }
 }

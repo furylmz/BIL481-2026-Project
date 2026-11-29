@@ -38,3 +38,6 @@ target/
 *.class
 *.iml
 .vscode/
+
+# Local post images (persisted in a Docker named volume for the demo)
+backend/data/post-images/
