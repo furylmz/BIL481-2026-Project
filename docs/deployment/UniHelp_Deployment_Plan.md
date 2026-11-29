@@ -32,6 +32,7 @@
    3. [Verification After Deployment](#23-verification-after-deployment)
    4. [Stop, Restart and Reset](#24-stop-restart-and-reset)
    5. [Continuous Integration Before Deployment](#25-continuous-integration-before-deployment)
+   6. [Backup and Restore](#26-backup-and-restore)
 3. [Configuration Plan](#3-configuration-plan)
    1. [Services and Ports](#31-services-and-ports)
    2. [Environment Variables and Secrets](#32-environment-variables-and-secrets)
@@ -216,6 +217,35 @@ Only code that passed CI is deployed:
 3. The demo is deployed from `main` (§2.2).
 
 ---
+### 2.6 Backup and Restore
+
+The Project Plan lists data loss as a risk and plans regular database backups (Project Plan §6, owner Efe). Two scripts back up and restore **all** persistent data of the deployment:
+
+| Data | Where it lives | Backed up by |
+|---|---|---|
+| Database (users, posts, conversations, encrypted messages, reports, sessions, …) | PostgreSQL, volume `db-data` | `pg_dump` into `backups/unihelp-<date>.sql` |
+| Post images (FR-10) | Volume `post-images` (`/app/data/post-images`) | `tar` into `backups/post-images-<date>.tar.gz` |
+| Message encryption key (NFR-02) | `.env` on the host | **Not** in the backup; keep a copy of `.env` separately in a safe place |
+
+**Create a backup** (stack running):
+
+```bash
+./scripts/backup.sh
+```
+
+**Restore a backup** (replaces the current data; the backend is stopped during the database restore):
+
+```bash
+./scripts/restore.sh backups/unihelp-<date>.sql backups/post-images-<date>.tar.gz
+```
+
+Rules:
+
+- The `.env` file must contain the **same** `MESSAGE_ENCRYPTION_KEY` as when the backup was made; otherwise the restored messages cannot be decrypted (by design, NFR-02).
+- `backups/` is excluded from Git (`.gitignore`): the dump contains personal data (e-mail addresses, password hashes) and must not be committed.
+- Before the demo: prepare the demo data, run `./scripts/backup.sh`, and restore it if the data is changed during rehearsals.
+
+**Test of the procedure** (29-11-2026, [`logs/12-backup-restore.log`](logs/12-backup-restore.log)): with 3 users, 24 posts, 1 conversation with 4 messages and 1 image, a backup was created; all data was then deleted (`docker compose down -v`) and the stack redeployed (0 rows); after `./scripts/restore.sh` all row counts were the same as before, user A could log in, the 4 messages were decrypted correctly and the image was served (`200 image/png`).
 
 ## 3. Configuration Plan
 
@@ -318,6 +348,7 @@ The SPA calls the API with the relative base path `/api` (`frontend/src/api/unih
 | C5 | Added `scripts/deploy.sh` | `scripts/deploy.sh` | One-command, repeatable deployment that never overwrites an existing key |
 | C6 | Added `.gitattributes` (`*.sh text eol=lf`) | `.gitattributes` | A plan review showed that a Windows checkout converts the script to CRLF line endings and bash then stops at `set -euo pipefail` |
 | C7 | Allowed `*.log` files under `docs/**/logs/` in `.gitignore` | `.gitignore` | The repository ignored all `*.log` files, so the deployment and test logs referenced in the documents were not committed at first |
+| C8 | Added `scripts/backup.sh`, `scripts/restore.sh`; `backups/` in `.gitignore` | `scripts/`, `.gitignore` | Database and image backups for the data-loss risk of the Project Plan (§2.6) |
 
 **Differences for an internet-facing deployment (not needed for the demo)**
 
@@ -343,6 +374,7 @@ The final deployment was performed on 29-11-2026 at 14:28 UTC from `main` at `1b
 | [`07-frontend-home.png`](logs/07-frontend-home.png), [`08-frontend-login.png`](logs/08-frontend-login.png) | Deployed SPA in Chromium (1280×800) | Start and login pages render |
 | [`09-browser-check.txt`](logs/09-browser-check.txt) | Page status and browser console | 200 for both pages; the two console entries are the expected `401` of `GET /api/auth/me` for a guest |
 | [`11-nginx-api-requests.log`](logs/11-nginx-api-requests.log) | API requests seen by nginx | API calls of the SPA and of the AT-03 run with their status codes |
+| [`12-backup-restore.log`](logs/12-backup-restore.log) | Backup, full data deletion and restore (§2.6) | State after the restore identical to the state before the backup |
 
 Excerpt from `03-backend-startup.log`:
 
@@ -379,6 +411,7 @@ R = Responsible (wrote the section / did the task), C = Contributed / reviewed.
 | Contributors list and Table of Contents | | | | |
 | 1 Deployment Overview | | R | | |
 | 2 Deployment Process (incl. `scripts/deploy.sh`) | | R | | |
+| 2.6 Backup and Restore (incl. `scripts/backup.sh`, `scripts/restore.sh`) | | R | | |
 | 3.1–3.4 Services, environment, backend and proxy configuration | | R | | |
 | 3.5.1 Authentication, sessions and e-mail configuration | | | | |
 | 3.5.2 Posts, images and database configuration | | | R | |

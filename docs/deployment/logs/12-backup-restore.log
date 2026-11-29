@@ -1,0 +1,44 @@
+Backup and restore test — 29-11-2026, deployment of main 1b3e88a (Deployment Plan §2.6)
+
+== 0. State before the backup (scripts: row counts, decrypted messages of conversation 1 as user A, image of post 23)
+login A: 200
+users=3 posts=24 conversations=1 messages=4 post_images=1
+messages of conversation 1 (decrypted): ['Hi, I think I found your umbre', 'Are you still looking for it?', 'Thank you! I can come to the l', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa']
+image of post 23: 200 image/png 70 bytes
+
+== 1. ./scripts/backup.sh
+Backup written:
+-rw-r--r-- 1 root root 267 Nov 29 14:36 backups/post-images-20261129-143613.tar.gz
+-rw-r--r-- 1 root root 45K Nov 29 14:36 backups/unihelp-20261129-143613.sql
+
+IMPORTANT: messages are encrypted (NFR-02). Keep a copy of .env (MESSAGE_ENCRYPTION_KEY)
+in a safe place; without the same key the restored messages cannot be read.
+
+== 2. wipe everything: docker compose down -v, then ./scripts/deploy.sh
+ Volume final2_post-images Removing 
+ Volume final2_db-data Removing 
+ Volume final2_post-images Removed 
+ Volume final2_db-data Removed 
+after wipe:
+login A: 401
+users=0 posts=0 conversations=0 messages=0 post_images=0
+messages of conversation 1 (decrypted): {'type': 'about:blank', 'title': 'Unauthorized', 'status': 401, 'detail': 'Please log in to continue.', 'instance': '/api/conversations/1/messages'}
+image of post 23: 401 application/problem+json 129 bytes
+
+== 3. ./scripts/restore.sh backups/unihelp-20261129-143613.sql backups/post-images-20261129-143613.tar.gz
+ Container final2-backend-1 Stopping 
+ Container final2-backend-1 Stopped 
+Database restored from backups/unihelp-20261129-143613.sql
+ Container final2-db-1 Waiting 
+ Container final2-db-1 Healthy 
+ Container final2-backend-1 Starting 
+ Container final2-backend-1 Started 
+Post images restored from backups/post-images-20261129-143613.tar.gz
+Done. Check with: docker compose logs backend
+after restore:
+login A: 200
+users=3 posts=24 conversations=1 messages=4 post_images=1
+messages of conversation 1 (decrypted): ['Hi, I think I found your umbre', 'Are you still looking for it?', 'Thank you! I can come to the l', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa']
+image of post 23: 200 image/png 70 bytes
+
+== Result: the state after the restore is identical to the state before the backup.

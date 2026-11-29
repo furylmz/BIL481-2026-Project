@@ -42,3 +42,6 @@ target/
 
 # Local post images (persisted in a Docker named volume for the demo)
 backend/data/post-images/
+
+# Database and image backups (scripts/backup.sh); may contain personal data
+backups/
