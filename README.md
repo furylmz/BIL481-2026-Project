@@ -50,7 +50,7 @@ Both test suites run automatically on every pull request via `.github/workflows/
 - **Design Document:** [Markdown](docs/design/UniHelp_Design_Document.md) · [PDF](docs/design/UniHelp_Design_Document_15-11-2026.pdf)
 - **QA Plan:** [Markdown](docs/qa/UniHelp_QA_Plan.md) · [PDF](docs/qa/UniHelp_QA_Plan_15-11-2026.pdf)
 
-### Project Assignment 1 (01-11-2026)
+### Project Assignment 1 (01-11-2026 · Updated v1.1 on 01-12-2026)
+- **Requirements Document:** [v1.1 Markdown (01-12-2026)](docs/requirements/UniHelp_Requirements_Document.md) · [v1.1 PDF (01-12-2026)](docs/UniHelp_Requirements_Document_v1.1_01-12-2026.pdf) · [v1.0 PDF (01-11-2026, preserved)](docs/UniHelp_Requirements_Document_01-11-2026.pdf)
 - [Project Definition Document (PDF)](docs/UniHelp_Project_Definition_Document_01-11-2026.pdf)
-- [Requirements Document (PDF)](docs/UniHelp_Requirements_Document_01-11-2026.pdf)
 - [Project Plan Document (PDF)](docs/UniHelp_Project_Plan_Document_01-11-2026.pdf)
